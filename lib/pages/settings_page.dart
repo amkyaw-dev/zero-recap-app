@@ -1,0 +1,406 @@
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../state.dart';
+import '../theme.dart';
+import '../ui.dart';
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  TextEditingController? _keyController;
+  String? _lastKey;
+  bool _testing = false;
+  bool? _testResult;
+
+  @override
+  void dispose() {
+    _keyController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = AppScope.of(context);
+    final t = ctrl.t;
+    if (_keyController == null || _lastKey != ctrl.data.geminiKey) {
+      _lastKey = ctrl.data.geminiKey;
+      _keyController?.dispose();
+      _keyController = TextEditingController(text: ctrl.data.geminiKey);
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(
+                eyebrow: t('settings.eyebrow'),
+                title1: t('settings.title1'),
+                title2: t('settings.title2'),
+                lede: t('settings.lede'),
+              ),
+              const SizedBox(height: 22),
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PanelHeader(
+                      t('settings.language'),
+                      trailing: Pill(t('settings.langDevice')),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(t('settings.languageDesc'),
+                        style: const TextStyle(color: AppColors.textDim, height: 1.5)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _LangCard(
+                            code: 'EN',
+                            native: 'English',
+                            caption: 'ENGLISH',
+                            selected: ctrl.lang == 'en',
+                            onTap: () => ctrl.setLang('en'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _LangCard(
+                            code: 'မြ',
+                            native: 'မြန်မာ',
+                            caption: 'BURMESE',
+                            selected: ctrl.lang == 'my',
+                            onTap: () => ctrl.setLang('my'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PanelHeader(
+                      'Gemini API',
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_testResult == true)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Text(t('settings.connected'),
+                                  style: const TextStyle(
+                                      color: Color(0xFF7BE0A6), fontSize: 11.5)),
+                            ),
+                          const Pill('Optional'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(t('settings.geminiDesc'),
+                        style: const TextStyle(color: AppColors.textDim, height: 1.5)),
+                    const SizedBox(height: 12),
+                    Labeled(
+                      label: t('settings.apiKey'),
+                      child: TextField(
+                        key: const Key('gemini-key-field'),
+                        controller: _keyController,
+                        obscureText: false,
+                        decoration: InputDecoration(
+                          hintText: t('settings.apiKeyPlaceholder'),
+                        ),
+                        onChanged: (v) {
+                          ctrl.setGeminiKey(v);
+                          if (_testResult != null) setState(() => _testResult = null);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Labeled(
+                      label: t('settings.model'),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              value: kGeminiModels.contains(ctrl.data.geminiModel)
+                                  ? ctrl.data.geminiModel
+                                  : kGeminiModels.first,
+                              isExpanded: true,
+                              dropdownColor: AppColors.panelHi,
+                              items: kGeminiModels
+                                  .map((m) => DropdownMenuItem(
+                                        value: m,
+                                        child: Text(m,
+                                            style: const TextStyle(
+                                                fontFamily: 'PlexMono', fontSize: 12.5)),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) ctrl.setGeminiModel(v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          FilledButton(
+                            key: const Key('gemini-test-btn'),
+                            onPressed: _testing
+                                ? null
+                                : () async {
+                                    setState(() {
+                                      _testing = true;
+                                      _testResult = null;
+                                    });
+                                    final ok = await ctrl.testGemini();
+                                    if (!mounted || !context.mounted) return;
+                                    setState(() {
+                                      _testing = false;
+                                      _testResult = ok;
+                                    });
+                                    showAppToast(
+                                      context,
+                                      ok ? t('settings.connected') : t('settings.failed'),
+                                    );
+                                  },
+                            child: Text(_testing ? t('settings.testing') : t('settings.test')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              MonoLabel(t('settings.about')),
+              const SizedBox(height: 8),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Column(
+                  children: [
+                    _AboutTile(
+                      number: '01',
+                      title: t('settings.aboutScene.t'),
+                      body: t('settings.aboutScene.d'),
+                      open: true,
+                    ),
+                    const Divider(height: 1),
+                    _AboutTile(
+                      number: '02',
+                      title: t('settings.aboutRender.t'),
+                      body: t('settings.aboutRender.d'),
+                    ),
+                    const Divider(height: 1),
+                    _AboutTile(
+                      number: '03',
+                      title: t('settings.aboutApp.t'),
+                      body: t('settings.aboutApp.d'),
+                    ),
+                    const Divider(height: 1),
+                    _AboutTile(
+                      number: '04',
+                      title: t('settings.aboutAdmin.t'),
+                      body: t('settings.aboutAdmin.d'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const PanelHeader('Admin'),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final path = await ctrl.exportProjectFile();
+                              if (!context.mounted) return;
+                              showAppToast(
+                                context,
+                                path == null
+                                    ? t('toast.renderFailed')
+                                    : '${t('settings.exported')}\n$path',
+                              );
+                            },
+                            child: Text(t('settings.export')),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final ok = await confirmAction(
+                                context,
+                                title: t('settings.confirmReset'),
+                                message: t('settings.resetProject'),
+                                confirmLabel: t('settings.resetProject'),
+                              );
+                              if (ok && context.mounted) {
+                                ctrl.resetProject();
+                                showAppToast(context, t('settings.resetDone'));
+                              }
+                            },
+                            child: Text(t('settings.resetProject')),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFFF9A85),
+                            ),
+                            onPressed: () async {
+                              final ok = await confirmAction(
+                                context,
+                                title: t('settings.confirmClear'),
+                                message: t('settings.clearAll'),
+                                confirmLabel: t('settings.clearAll'),
+                              );
+                              if (ok && context.mounted) {
+                                ctrl.clearAll();
+                                showAppToast(context, t('settings.cleared'));
+                              }
+                            },
+                            child: Text(t('settings.clearAll')),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        const Pill('v2.0.0 · Flutter + Kotlin'),
+                        const SizedBox(width: 8),
+                        Pill(t('settings.storage')),
+                        const Spacer(),
+                        MonoLabel('${ctrl.project.scenes.length} ${t('common.scenes')}'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LangCard extends StatelessWidget {
+  final String code;
+  final String native;
+  final String caption;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _LangCard({
+    required this.code,
+    required this.native,
+    required this.caption,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColors.accent : AppColors.line,
+            width: selected ? 1.4 : 1,
+          ),
+          color: selected ? AppColors.accent.withOpacity(0.08) : AppColors.panelHi,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              code,
+              style: TextStyle(
+                fontFamily: code == 'EN' ? 'Fraunces' : 'NotoSansMyanmar',
+                fontStyle: FontStyle.italic,
+                fontSize: 26,
+                color: selected ? AppColors.accentHi : AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(native, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            const SizedBox(height: 2),
+            MonoLabel(caption, size: 9.5),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutTile extends StatelessWidget {
+  final String number;
+  final String title;
+  final String body;
+  final bool open;
+
+  const _AboutTile({
+    required this.number,
+    required this.title,
+    required this.body,
+    this.open = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        initiallyExpanded: open,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+        leading: MonoLabel(number, color: AppColors.accentHi, size: 11),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'Fraunces',
+            fontFamilyFallback: ['NotoSansMyanmar'],
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        iconColor: AppColors.textDim,
+        collapsedIconColor: AppColors.textFaint,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              body,
+              style: const TextStyle(color: AppColors.textDim, height: 1.6, fontSize: 13.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
