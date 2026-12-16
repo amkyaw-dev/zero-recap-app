@@ -186,8 +186,8 @@ class _TtsPageState extends State<TtsPage> {
                       Labeled(
                         label: t('tts.scene'),
                         child: DropdownButtonFormField<String>(
-                          value: selectedScene?.id,
                           isExpanded: true,
+                          value: selectedScene?.id,
                           dropdownColor: AppColors.panelHi,
                           items: scenes
                               .asMap()
@@ -347,10 +347,10 @@ class _TtsPageState extends State<TtsPage> {
                     Labeled(
                       label: t('tts.speaker'),
                       child: DropdownButtonFormField<String>(
+                        isExpanded: true,
                         value: kSpeakers.contains(ctrl.data.ttsSpeaker)
                             ? ctrl.data.ttsSpeaker
                             : kSpeakers.first,
-                        isExpanded: true,
                         dropdownColor: AppColors.panelHi,
                         items: kSpeakers
                             .map((s) => DropdownMenuItem(
@@ -373,10 +373,10 @@ class _TtsPageState extends State<TtsPage> {
                     Labeled(
                       label: t('tts.voice'),
                       child: DropdownButtonFormField<String>(
+                        isExpanded: true,
                         value: ctrl.voices.any((v) => v.name == ctrl.ttsVoiceName)
                             ? ctrl.ttsVoiceName
                             : null,
-                        isExpanded: true,
                         dropdownColor: AppColors.panelHi,
                         hint: Text(
                           ctrl.voices.isEmpty ? t('tts.noVoices') : t('tts.voice'),

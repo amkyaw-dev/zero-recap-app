@@ -129,7 +129,10 @@ Widget _liveBoxWidget(
                   color: AppColors.accent, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            MonoLabel(t('editor.liveBox'), color: AppColors.text),
+            Flexible(
+              child: MonoLabel(t('editor.liveBox'),
+                  color: AppColors.text, ellipsize: true),
+            ),
             const SizedBox(width: 10),
             if (scene != null)
               Expanded(
@@ -150,7 +153,10 @@ Widget _liveBoxWidget(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 visualDensity: VisualDensity.compact,
               ),
-              child: Text(t('editor.touch'), style: const TextStyle(fontSize: 11)),
+              child: Text(t('editor.touch'),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 11)),
             ),
           ],
         ),

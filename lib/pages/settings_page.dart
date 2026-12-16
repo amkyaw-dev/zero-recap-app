@@ -133,10 +133,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               value: kGeminiModels.contains(ctrl.data.geminiModel)
                                   ? ctrl.data.geminiModel
                                   : kGeminiModels.first,
-                              isExpanded: true,
                               dropdownColor: AppColors.panelHi,
                               items: kGeminiModels
                                   .map((m) => DropdownMenuItem(

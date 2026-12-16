@@ -287,10 +287,10 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                 child: Labeled(
                   label: t('editor.transition'),
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     value: kTransitions.contains(scene.transition)
                         ? scene.transition
                         : 'fade',
-                    isExpanded: true,
                     dropdownColor: AppColors.panelHi,
                     items: kTransitions
                         .map((tr) => DropdownMenuItem(
@@ -312,8 +312,8 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                 child: Labeled(
                   label: t('editor.look'),
                   child: DropdownButtonFormField<String>(
-                    value: kLooks.containsKey(scene.look) ? scene.look : 'Ember',
                     isExpanded: true,
+                    value: kLooks.containsKey(scene.look) ? scene.look : 'Ember',
                     dropdownColor: AppColors.panelHi,
                     items: kLooks.keys
                         .map((name) => DropdownMenuItem(
@@ -553,8 +553,8 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
         Labeled(
           label: t('editor.autoScene'),
           child: DropdownButtonFormField<String>(
-            value: autoValue,
             isExpanded: true,
+            value: autoValue,
             dropdownColor: AppColors.panelHi,
             items: [
               DropdownMenuItem(value: 'off', child: Text(t('editor.autoOff'))),
@@ -580,8 +580,8 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
               child: Labeled(
                 label: t('editor.ttsEngine'),
                 child: DropdownButtonFormField<String>(
-                  value: st._ttsEngine,
                   isExpanded: true,
+                  value: st._ttsEngine,
                   dropdownColor: AppColors.panelHi,
                   items: [
                     DropdownMenuItem(value: 'naran', child: Text(t('editor.ttsNaran'))),
@@ -596,8 +596,8 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
               child: Labeled(
                 label: t('editor.lang'),
                 child: DropdownButtonFormField<String>(
-                  value: st._ttsLang,
                   isExpanded: true,
+                  value: st._ttsLang,
                   dropdownColor: AppColors.panelHi,
                   items: [
                     DropdownMenuItem(value: 'en', child: Text(t('editor.langEn'))),
@@ -641,8 +641,8 @@ Widget _renderPanel(_EditorPageState st, AppController ctrl) {
               child: Labeled(
                 label: t('editor.resolution'),
                 child: DropdownButtonFormField<String>(
-                  value: res.id,
                   isExpanded: true,
+                  value: res.id,
                   dropdownColor: AppColors.panelHi,
                   items: kResolutions
                       .map((r) => DropdownMenuItem(
@@ -664,6 +664,7 @@ Widget _renderPanel(_EditorPageState st, AppController ctrl) {
               child: Labeled(
                 label: t('editor.fps'),
                 child: DropdownButtonFormField<int>(
+                  isExpanded: true,
                   value: kFpsOptions.contains(p.fps) ? p.fps : 30,
                   dropdownColor: AppColors.panelHi,
                   items: kFpsOptions

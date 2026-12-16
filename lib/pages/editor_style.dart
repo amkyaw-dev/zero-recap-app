@@ -61,8 +61,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
           Labeled(
             label: t('editor.font'),
             child: DropdownButtonFormField<String>(
-              value: kFonts.contains(s.titleFont) ? s.titleFont : kFonts.first,
               isExpanded: true,
+              value: kFonts.contains(s.titleFont) ? s.titleFont : kFonts.first,
               dropdownColor: AppColors.panelHi,
               items: kFonts
                   .map((f) => DropdownMenuItem(
@@ -118,8 +118,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
           Labeled(
             label: t('editor.font'),
             child: DropdownButtonFormField<String>(
-              value: kFonts.contains(s.subtitleFont) ? s.subtitleFont : kFonts.first,
               isExpanded: true,
+              value: kFonts.contains(s.subtitleFont) ? s.subtitleFont : kFonts.first,
               dropdownColor: AppColors.panelHi,
               items: kFonts
                   .map((f) => DropdownMenuItem(

@@ -14,6 +14,20 @@ text-to-speech, and render an MP4 — all on device.
 | TTS Studio | `lib/pages/tts_page.dart` | SRT input + live SRT stream, device voices, Gemini TTS (WAV), history |
 | Settings | `lib/pages/settings_page.dart` | EN/Myanmar, Gemini API, Movie Scene / Render / App / Admin about |
 
+## Screenshots
+
+Phone UI rendered from the real app widgets (360 × 800 dp).
+
+| Get started | Movie Studio | HTML to Video | TTS Studio | Settings |
+|---|---|---|---|---|
+| ![](screenshots/en-01-get-started.png) | ![](screenshots/en-02-movie-studio.png) | ![](screenshots/en-03-html-to-video.png) | ![](screenshots/en-04-tts-studio.png) | ![](screenshots/en-05-settings.png) |
+
+Myanmar (မြန်မာ):
+
+| Get started | Movie Studio | Settings |
+|---|---|---|
+| ![](screenshots/my-01-get-started.png) | ![](screenshots/my-02-movie-studio.png) | ![](screenshots/my-05-settings.png) |
+
 ## Rendering pipeline
 
 1. **MediaCodec** (`Mp4Renderer.kt`) draws every recap frame with Android Canvas

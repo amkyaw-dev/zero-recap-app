@@ -300,6 +300,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           child: Labeled(
                             label: t('html.duration'),
                             child: DropdownButtonFormField<int>(
+                              isExpanded: true,
                               value: _duration,
                               dropdownColor: AppColors.panelHi,
                               items: [3, 4, 5, 6, 8, 10, 12, 15]
@@ -319,6 +320,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           child: Labeled(
                             label: t('html.fps'),
                             child: DropdownButtonFormField<int>(
+                              isExpanded: true,
                               value: _fps,
                               dropdownColor: AppColors.panelHi,
                               items: kFpsOptions
@@ -338,8 +340,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           child: Labeled(
                             label: t('html.resolution'),
                             child: DropdownButtonFormField<String>(
-                              value: _resolution,
                               isExpanded: true,
+                              value: _resolution,
                               dropdownColor: AppColors.panelHi,
                               items: kResolutions
                                   .map((r) => DropdownMenuItem(
@@ -364,6 +366,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           child: Labeled(
                             label: t('html.motion'),
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               value: _motion,
                               dropdownColor: AppColors.panelHi,
                               items: [

@@ -44,6 +44,7 @@ ThemeData buildAppTheme() {
     scaffoldBackgroundColor: AppColors.bg,
     canvasColor: AppColors.bg,
     fontFamily: 'InstrumentSans',
+    fontFamilyFallback: const ['NotoSansMyanmar'],
     textTheme: baseText.copyWith(
       displayLarge: baseText.displayLarge?.copyWith(
           fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
@@ -108,7 +109,13 @@ ThemeData buildAppTheme() {
       selectedColor: AppColors.accent.withOpacity(0.2),
       side: const BorderSide(color: AppColors.line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      labelStyle: const TextStyle(fontSize: 12, color: AppColors.text),
+      labelStyle: const TextStyle(
+        fontFamily: 'InstrumentSans',
+        fontFamilyFallback: ['NotoSansMyanmar'],
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+        color: AppColors.text,
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFF1C2027),
@@ -122,7 +129,11 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.accentInk,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+        textStyle: const TextStyle(
+            fontFamily: 'InstrumentSans',
+            fontFamilyFallback: ['NotoSansMyanmar'],
+            fontWeight: FontWeight.w700,
+            fontSize: 13.5),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -131,7 +142,11 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppColors.line),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        textStyle: const TextStyle(
+            fontFamily: 'InstrumentSans',
+            fontFamilyFallback: ['NotoSansMyanmar'],
+            fontWeight: FontWeight.w600,
+            fontSize: 13),
       ),
     ),
   );
@@ -169,13 +184,17 @@ class MonoLabel extends StatelessWidget {
   final String text;
   final Color? color;
   final double size;
-  const MonoLabel(this.text, {super.key, this.color, this.size = 10.5});
+  final bool ellipsize;
+  const MonoLabel(this.text,
+      {super.key, this.color, this.size = 10.5, this.ellipsize = false});
 
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
     return Text(
       lang == 'my' ? text : text.toUpperCase(),
+      overflow: ellipsize ? TextOverflow.ellipsis : null,
+      maxLines: ellipsize ? 1 : null,
       style: TextStyle(
         fontFamily: 'PlexMono',
         fontSize: size,
