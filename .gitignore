@@ -47,3 +47,4 @@ app.*.map.json
 
 # Local build output
 /zero-recap-debug.apk
+/android/build/

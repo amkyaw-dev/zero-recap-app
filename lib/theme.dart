@@ -66,7 +66,7 @@ ThemeData buildAppTheme() {
       centerTitle: false,
     ),
     dividerTheme: const DividerThemeData(color: AppColors.lineSoft, thickness: 1),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: AppColors.panel,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -157,7 +157,10 @@ class Panel extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppColors.lineSoft),
       ),
-      child: child,
+      child: Material(
+        type: MaterialType.transparency,
+        child: child,
+      ),
     );
   }
 }
