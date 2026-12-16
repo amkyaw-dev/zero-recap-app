@@ -48,19 +48,18 @@ class StartPage extends StatelessWidget {
               RichText(
                 text: TextSpan(
                   style: TextStyle(
-                    fontFamily: 'Fraunces',
-                    fontFamilyFallback: const ['NotoSansMyanmar', 'InstrumentSans'],
-                    fontSize: isMy ? 32 : 40,
-                    height: isMy ? 1.35 : 1.05,
-                    fontWeight: FontWeight.w500,
+                    fontFamily: 'InstrumentSans',
+                    fontFamilyFallback: const ['NotoSansMyanmar'],
+                    fontSize: isMy ? 22 : 25,
+                    height: isMy ? 1.4 : 1.18,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.text,
                   ),
                   children: [
                     TextSpan(text: t('start.title1')),
                     TextSpan(
                       text: t('start.title2'),
-                      style: const TextStyle(
-                          fontStyle: FontStyle.italic, color: AppColors.accent),
+                      style: const TextStyle(color: AppColors.accent),
                     ),
                   ],
                 ),
@@ -69,8 +68,8 @@ class StartPage extends StatelessWidget {
               Text(
                 t('start.lede'),
                 style: TextStyle(
-                  fontSize: 14.5,
-                  height: isMy ? 1.85 : 1.6,
+                  fontSize: 13.5,
+                  height: isMy ? 1.75 : 1.5,
                   color: AppColors.textDim,
                 ),
               ),

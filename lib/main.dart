@@ -49,11 +49,26 @@ class RootShell extends StatelessWidget {
     final t = ctrl.t;
     const pages = [StartPage(), EditorPage(), HtmlPage(), TtsPage(), SettingsPage()];
     final navItems = [
-      ['nav-start', t('nav.start')],
-      ['nav-editor', t('nav.editor')],
-      ['nav-html', t('nav.html')],
-      ['nav-tts', t('nav.tts')],
-      ['nav-settings', t('nav.settings')],
+      (const Key('nav-start'), Icons.home_outlined, Icons.home, t('nav.start')),
+      (
+        const Key('nav-editor'),
+        Icons.movie_creation_outlined,
+        Icons.movie_creation,
+        t('nav.editor')
+      ),
+      (const Key('nav-html'), Icons.code_outlined, Icons.code, t('nav.html')),
+      (
+        const Key('nav-tts'),
+        Icons.record_voice_over_outlined,
+        Icons.record_voice_over,
+        t('nav.tts')
+      ),
+      (
+        const Key('nav-settings'),
+        Icons.settings_outlined,
+        Icons.settings,
+        t('nav.settings')
+      ),
     ];
 
     return Scaffold(
@@ -62,16 +77,16 @@ class RootShell extends StatelessWidget {
         title: Row(
           children: [
             Container(
-              width: 22,
-              height: 22,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.text, width: 1.2),
               ),
               alignment: Alignment.center,
               child: Container(
-                width: 6,
-                height: 6,
+                width: 5.5,
+                height: 5.5,
                 decoration: const BoxDecoration(
                   color: AppColors.accent,
                   shape: BoxShape.circle,
@@ -84,7 +99,7 @@ class RootShell extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Fraunces',
                 fontStyle: FontStyle.italic,
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -120,50 +135,26 @@ class RootShell extends StatelessWidget {
             ),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(46),
-          child: SizedBox(
-            height: 46,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              child: Row(
-                children: [
-                  for (var i = 0; i < navItems.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: InkWell(
-                        key: Key(navItems[i][0]),
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () => ctrl.setTab(i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            color: ctrl.tab == i ? AppColors.text : AppColors.panel,
-                            border: Border.all(
-                              color: ctrl.tab == i ? AppColors.text : AppColors.line,
-                            ),
-                          ),
-                          child: Text(
-                            navItems[i][1],
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: ctrl.tab == i ? AppColors.ink : AppColors.textDim,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
       body: IndexedStack(index: ctrl.tab, children: pages),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.lineSoft)),
+        ),
+        child: NavigationBar(
+          selectedIndex: ctrl.tab,
+          onDestinationSelected: ctrl.setTab,
+          destinations: [
+            for (final item in navItems)
+              NavigationDestination(
+                key: item.$1,
+                icon: Icon(item.$2),
+                selectedIcon: Icon(item.$3),
+                label: item.$4,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

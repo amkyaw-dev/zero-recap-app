@@ -4,6 +4,10 @@ Native **Android** app built with **Flutter + Kotlin**. Turn a movie into a
 shareable recap, from zero: arrange scenes, write narration, hear it through
 text-to-speech, and render an MP4 — all on device.
 
+Mobile shell: compact top bar (brand + language toggle) and a Material 3
+bottom navigation bar — Home · Studio · HTML · TTS · Settings. Phone-first
+layout at 360 dp with a horizontally scrollable editor tool dock on Studio.
+
 ## Pages
 
 | Tab | File | What it does |

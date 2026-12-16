@@ -1,9 +1,9 @@
 // Generated UI strings (English / Myanmar).
 const Map<String, String> kStringsEn = {
-  'nav.start': 'Get started',
-  'nav.editor': 'Movie Studio',
-  'nav.html': 'HTML to Video',
-  'nav.tts': 'TTS Studio',
+  'nav.start': 'Home',
+  'nav.editor': 'Studio',
+  'nav.html': 'HTML',
+  'nav.tts': 'TTS',
   'nav.settings': 'Settings',
   'common.play': 'Play',
   'common.pause': 'Pause',
@@ -92,7 +92,7 @@ const Map<String, String> kStringsEn = {
   'editor.uploadMovie': 'Movie',
   'editor.uploadImage': 'Image',
   'editor.uploadAudio': 'Audio',
-  'editor.uploadSubs': 'Subtitles .txt / .srt',
+  'editor.uploadSubs': 'Subtitles',
   'editor.subtitles': 'Subtitles live & editing',
   'editor.addCue': 'Add cue at playhead',
   'editor.noCues': 'No subtitles yet. Upload a .srt / .txt or add a cue.',
@@ -282,10 +282,10 @@ const Map<String, String> kStringsEn = {
 };
 
 const Map<String, String> kStringsMy = {
-  'nav.start': 'စတင်ရန်',
-  'nav.editor': 'ရုပ်ရှင် စတူဒီယို',
-  'nav.html': 'HTML မှ Video',
-  'nav.tts': 'TTS စတူဒီယို',
+  'nav.start': 'ပင်မ',
+  'nav.editor': 'စတူဒီယို',
+  'nav.html': 'HTML',
+  'nav.tts': 'TTS',
   'nav.settings': 'ဆက်တင်',
   'common.play': 'ဖွင့်ရန်',
   'common.pause': 'ရပ်ရန်',
@@ -374,7 +374,7 @@ const Map<String, String> kStringsMy = {
   'editor.uploadMovie': 'ရုပ်ရှင်',
   'editor.uploadImage': 'ပုံ',
   'editor.uploadAudio': 'အသံ',
-  'editor.uploadSubs': 'စာတန်းထိုး .txt / .srt',
+  'editor.uploadSubs': 'စာတန်းထိုး',
   'editor.subtitles': 'စာတန်းထိုး တိုက်ရိုက် တည်းဖြတ်ခန်း',
   'editor.addCue': 'ယခုအချိန်တွင် စာတန်း ထည့်ရန်',
   'editor.noCues': 'စာတန်းထိုး မရှိသေးပါ။ .srt / .txt တင်ပါ သို့မဟုတ် စာတန်း ထည့်ပါ။',

@@ -61,16 +61,9 @@ Widget _editorDock(_EditorPageState st, AppController ctrl) {
     right: 0,
     bottom: 0,
     child: Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.bg.withOpacity(0.35),
-            AppColors.bg.withOpacity(0.96),
-          ],
-        ),
-        border: const Border(top: BorderSide(color: AppColors.line)),
+      decoration: const BoxDecoration(
+        color: AppColors.bgSoft,
+        border: Border(top: BorderSide(color: AppColors.lineSoft)),
       ),
       child: SafeArea(
         top: false,
@@ -106,7 +99,7 @@ class _DockItem extends StatelessWidget {
       onTap: spec.onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 74,
+        width: 70,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           child: Column(

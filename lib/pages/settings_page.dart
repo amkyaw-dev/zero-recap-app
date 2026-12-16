@@ -141,9 +141,13 @@ class _SettingsPageState extends State<SettingsPage> {
                               items: kGeminiModels
                                   .map((m) => DropdownMenuItem(
                                         value: m,
-                                        child: Text(m,
-                                            style: const TextStyle(
-                                                fontFamily: 'PlexMono', fontSize: 12.5)),
+                                        child: Text(
+                                          m,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontFamily: 'PlexMono', fontSize: 12),
+                                        ),
                                       ))
                                   .toList(),
                               onChanged: (v) {

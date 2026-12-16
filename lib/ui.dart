@@ -33,46 +33,46 @@ class PageHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (eyebrow.isNotEmpty) ...[
+          MonoLabel(eyebrow, color: AppColors.accentHi, size: 10),
+          const SizedBox(height: 4),
+        ],
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 18, height: 1.5, color: AppColors.accent),
-            const SizedBox(width: 8),
-            Expanded(child: MonoLabel(eyebrow, color: AppColors.textDim)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        RichText(
-          text: TextSpan(
-            style: TextStyle(
-              fontFamily: 'Fraunces',
-              fontFamilyFallback: const ['NotoSansMyanmar', 'InstrumentSans'],
-              fontSize: isMy ? 30 : 36,
-              height: isMy ? 1.35 : 1.08,
-              fontWeight: FontWeight.w500,
-              color: AppColors.text,
-            ),
-            children: [
-              TextSpan(text: title1),
-              TextSpan(
-                text: title2,
-                style: const TextStyle(
-                  fontStyle: FontStyle.italic,
-                  color: AppColors.accent,
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  style: TextStyle(
+                    fontFamily: 'InstrumentSans',
+                    fontFamilyFallback: const ['NotoSansMyanmar'],
+                    fontSize: isMy ? 20 : 22,
+                    height: isMy ? 1.35 : 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                  children: [
+                    TextSpan(text: title1),
+                    TextSpan(
+                      text: title2,
+                      style: const TextStyle(color: AppColors.accent),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+          ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
           lede,
           style: TextStyle(
-            fontSize: 14,
-            height: isMy ? 1.8 : 1.55,
+            fontSize: 13,
+            height: isMy ? 1.7 : 1.45,
             color: AppColors.textDim,
           ),
         ),
-        if (trailing != null) ...[const SizedBox(height: 12), trailing!],
       ],
     );
   }

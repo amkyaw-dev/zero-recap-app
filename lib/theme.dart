@@ -66,6 +66,34 @@ ThemeData buildAppTheme() {
       elevation: 0,
       centerTitle: false,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.bgSoft,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 66,
+      indicatorColor: AppColors.accent.withOpacity(0.18),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected)
+              ? AppColors.accent
+              : AppColors.textFaint,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: 'InstrumentSans',
+          fontFamilyFallback: const ['NotoSansMyanmar'],
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? AppColors.text
+              : AppColors.textFaint,
+        ),
+      ),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.lineSoft, thickness: 1),
     cardTheme: CardThemeData(
       color: AppColors.panel,
