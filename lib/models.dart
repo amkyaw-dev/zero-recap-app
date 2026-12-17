@@ -391,6 +391,7 @@ class Scene {
   String? imageName;
   String? narrationPath;
   String? narrationName;
+  bool enabled;
 
   Scene({
     required this.id,
@@ -406,6 +407,7 @@ class Scene {
     this.imageName,
     this.narrationPath,
     this.narrationName,
+    this.enabled = true,
   });
 
   /// Still image shown in the live box: an uploaded image wins, otherwise the
@@ -432,6 +434,7 @@ class Scene {
         'imageName': imageName,
         'narrationPath': narrationPath,
         'narrationName': narrationName,
+        'enabled': enabled,
       };
 
   factory Scene.fromJson(Map<String, dynamic> j) => Scene(
@@ -448,6 +451,7 @@ class Scene {
         imageName: j['imageName'] as String?,
         narrationPath: j['narrationPath'] as String?,
         narrationName: j['narrationName'] as String?,
+        enabled: j['enabled'] is bool ? j['enabled'] as bool : true,
       );
 
   Scene copyWith({
@@ -463,6 +467,7 @@ class Scene {
     String? imageName,
     String? narrationPath,
     String? narrationName,
+    bool? enabled,
   }) =>
       Scene(
         id: id,
@@ -478,78 +483,9 @@ class Scene {
         imageName: imageName ?? this.imageName,
         narrationPath: narrationPath ?? this.narrationPath,
         narrationName: narrationName ?? this.narrationName,
+        enabled: enabled ?? this.enabled,
       );
 }
-
-List<Scene> demoScenes() => [
-      Scene(
-        id: uid(),
-        title: 'The city never sleeps',
-        caption: 'At midnight, the streets still hummed with secrets.',
-        duration: 6,
-        transition: 'fade',
-        look: 'Ember',
-      ),
-      Scene(
-        id: uid(),
-        title: 'A door left open',
-        caption: 'A door left open, and nothing was ever the same.',
-        duration: 6,
-        transition: 'slide',
-        look: 'Noir',
-      ),
-      Scene(
-        id: uid(),
-        title: 'The turn',
-        caption: 'One turn, and the whole night changed.',
-        duration: 5,
-        transition: 'zoom',
-        look: 'Dusk',
-      ),
-      Scene(
-        id: uid(),
-        title: 'Zero hour',
-        caption: 'Zero hour arrived without a warning.',
-        duration: 6,
-        transition: 'wipe',
-        look: 'Forest',
-      ),
-    ];
-
-List<Scene> demoScenesMy() => [
-      Scene(
-        id: uid(),
-        title: 'မြို့ကြီး မအိပ်သော ည',
-        caption: 'သန်းခေါင်ယံမှာ လမ်းတွေက လျှို့ဝှက်ချက်တွေနဲ့ တုန်ခါနေဆဲ။',
-        duration: 6,
-        transition: 'fade',
-        look: 'Ember',
-      ),
-      Scene(
-        id: uid(),
-        title: 'ဖွင့်ထားတဲ့ တံခါး',
-        caption: 'ဖွင့်ထားတဲ့ တံခါးတစ်ချပ်၊ ပြီးတော့ ဘာမှ ပြန်မတူတော့ဘူး။',
-        duration: 6,
-        transition: 'slide',
-        look: 'Noir',
-      ),
-      Scene(
-        id: uid(),
-        title: 'လမ်းလှည့်တဲ့ နေရာ',
-        caption: 'တစ်ခွဲလှည့်လိုက်တာနဲ့ ညတစ်ခုလုံး ပြောင်းသွားတယ်။',
-        duration: 5,
-        transition: 'zoom',
-        look: 'Dusk',
-      ),
-      Scene(
-        id: uid(),
-        title: 'သုည နာရီ',
-        caption: 'သုည နာရီက သတိမပြုမိဘဲ ရောက်လာတယ်။',
-        duration: 6,
-        transition: 'wipe',
-        look: 'Forest',
-      ),
-    ];
 
 List<Scene> autoScenes(int minutes, {bool myanmar = false}) {
   final count = minutes * 6;
@@ -616,17 +552,40 @@ class Project {
         imageStyle = imageStyle ?? ImageStyle(),
         subtitles = subtitles ?? [];
 
-  factory Project.demo({bool myanmar = false}) {
-    final scenes = myanmar ? demoScenesMy() : demoScenes();
-    return Project(
-      title:
-          myanmar ? 'သန်းခေါင်ယံ ခိုးယူမှု — Recap' : 'Midnight Heist — Recap',
-      scenes: scenes,
-      selectedId: scenes.first.id,
-    );
+  factory Project.empty() =>
+      Project(title: 'Untitled recap', scenes: [], selectedId: '');
+
+  /// Scenes included in playback and rendering.
+  List<Scene> get activeScenes => scenes.where((s) => s.enabled).toList();
+
+  double get totalDuration =>
+      scenes.fold(0.0, (sum, s) => sum + (s.enabled ? s.duration : 0.0));
+
+  /// Recap playback time at which the scene at [index] starts. Disabled
+  /// scenes collapse to the start of the next enabled scene.
+  double startOfScene(int index) {
+    var acc = 0.0;
+    for (var i = 0; i < index && i < scenes.length; i++) {
+      if (scenes[i].enabled) acc += scenes[i].duration;
+    }
+    return acc;
   }
 
-  double get totalDuration => scenes.fold(0.0, (sum, s) => sum + s.duration);
+  /// Raw index of the enabled scene playing at playback time [t], or -1 when
+  /// no scene is enabled.
+  int activeSceneIndexAt(double t) {
+    var acc = 0.0;
+    for (var i = 0; i < scenes.length; i++) {
+      final s = scenes[i];
+      if (!s.enabled) continue;
+      if (t < acc + s.duration) return i;
+      acc += s.duration;
+    }
+    for (var i = scenes.length - 1; i >= 0; i--) {
+      if (scenes[i].enabled) return i;
+    }
+    return -1;
+  }
 
   Scene? get selectedScene {
     if (scenes.isEmpty) return null;
@@ -651,7 +610,7 @@ class Project {
       };
 
   factory Project.fromJson(Map<String, dynamic>? j) {
-    if (j == null) return Project.demo();
+    if (j == null) return Project.empty();
     final rawScenes = (j['scenes'] as List?) ?? [];
     final scenes = rawScenes
         .whereType<Map>()
@@ -741,6 +700,7 @@ class AppData {
   List<TtsEntry> ttsHistory;
   String ttsDraftSrt;
   String ttsSpeaker;
+  String naraVoiceId;
 
   AppData({
     this.lang = 'en',
@@ -751,7 +711,8 @@ class AppData {
     List<TtsEntry>? ttsHistory,
     this.ttsDraftSrt = '',
     this.ttsSpeaker = 'Kore',
-  })  : project = project ?? Project.demo(),
+    this.naraVoiceId = 'nara_v1_piper_amy',
+  })  : project = project ?? Project.empty(),
         ttsHistory = ttsHistory ?? [];
 
   Map<String, dynamic> toJson() => {
@@ -763,6 +724,7 @@ class AppData {
         'ttsHistory': ttsHistory.map((e) => e.toJson()).toList(),
         'ttsDraftSrt': ttsDraftSrt,
         'ttsSpeaker': ttsSpeaker,
+        'naraVoiceId': naraVoiceId,
       };
 
   factory AppData.fromJson(Map<String, dynamic>? j) {
@@ -781,6 +743,7 @@ class AppData {
           .toList(),
       ttsDraftSrt: _s(j['ttsDraftSrt'], ''),
       ttsSpeaker: _s(j['ttsSpeaker'], 'Kore'),
+      naraVoiceId: _s(j['naraVoiceId'], 'nara_v1_piper_amy'),
     );
   }
 }
@@ -804,4 +767,532 @@ Cue? cueAtTime(List<Cue> cues, double t) {
     if (t >= c.start && t <= c.end) return c;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- HTML cards
+
+/// Parsed HTML + CSS card used by the HTML → MP4 page. The preview and the
+/// native renderer both draw from this spec so CSS edits show up in the MP4.
+class HtmlCard {
+  final String tag;
+  final String title;
+  final String body;
+  final int bg1;
+  final int bg2;
+  final int titleColor;
+  final int bodyColor;
+  final int tagColor;
+  final double titleVw;
+  final double bodyVw;
+  final double tagVw;
+  final double tagSpacingEm;
+  final String family; // serif | sans | mono
+  final bool italicTitle;
+  final String align; // center | left
+
+  const HtmlCard({
+    required this.tag,
+    required this.title,
+    required this.body,
+    required this.bg1,
+    required this.bg2,
+    required this.titleColor,
+    required this.bodyColor,
+    required this.tagColor,
+    required this.titleVw,
+    required this.bodyVw,
+    required this.tagVw,
+    required this.tagSpacingEm,
+    required this.family,
+    required this.italicTitle,
+    required this.align,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'tag': tag,
+        'title': title,
+        'body': body,
+        'bg1': bg1,
+        'bg2': bg2,
+        'titleColor': titleColor,
+        'bodyColor': bodyColor,
+        'tagColor': tagColor,
+        'titleVw': titleVw,
+        'bodyVw': bodyVw,
+        'tagVw': tagVw,
+        'tagSpacingEm': tagSpacingEm,
+        'family': family,
+        'italicTitle': italicTitle,
+        'align': align,
+      };
+
+  HtmlCard copyWith({
+    String? tag,
+    String? title,
+    String? body,
+    int? bg1,
+    int? bg2,
+    int? titleColor,
+    int? bodyColor,
+    int? tagColor,
+    double? titleVw,
+    double? bodyVw,
+    double? tagVw,
+    double? tagSpacingEm,
+    String? family,
+    bool? italicTitle,
+    String? align,
+  }) =>
+      HtmlCard(
+        tag: tag ?? this.tag,
+        title: title ?? this.title,
+        body: body ?? this.body,
+        bg1: bg1 ?? this.bg1,
+        bg2: bg2 ?? this.bg2,
+        titleColor: titleColor ?? this.titleColor,
+        bodyColor: bodyColor ?? this.bodyColor,
+        tagColor: tagColor ?? this.tagColor,
+        titleVw: titleVw ?? this.titleVw,
+        bodyVw: bodyVw ?? this.bodyVw,
+        tagVw: tagVw ?? this.tagVw,
+        tagSpacingEm: tagSpacingEm ?? this.tagSpacingEm,
+        family: family ?? this.family,
+        italicTitle: italicTitle ?? this.italicTitle,
+        align: align ?? this.align,
+      );
+}
+
+String _htmlStripTags(String html) => html
+    .replaceAll(RegExp(r'<script[\s\S]*?</script>', caseSensitive: false), ' ')
+    .replaceAll(RegExp(r'<style[\s\S]*?</style>', caseSensitive: false), ' ')
+    .replaceAll(RegExp(r'<[^>]*>'), ' ')
+    .replaceAll(RegExp(r'&nbsp;', caseSensitive: false), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+String _htmlExtractTag(String html, String tag) {
+  final m = RegExp('<$tag[^>]*>([\\s\\S]*?)</$tag>', caseSensitive: false)
+      .firstMatch(html);
+  return m == null ? '' : _htmlStripTags(m.group(1)!);
+}
+
+Map<String, String> _parseCssDecls(String body) {
+  final out = <String, String>{};
+  for (final part in body.split(';')) {
+    final idx = part.indexOf(':');
+    if (idx <= 0) continue;
+    final key = part.substring(0, idx).trim().toLowerCase();
+    final value = part.substring(idx + 1).trim();
+    if (key.isEmpty || value.isEmpty) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+class _CssRule {
+  final String selector;
+  final Map<String, String> decls;
+  const _CssRule(this.selector, this.decls);
+}
+
+List<_CssRule> _parseCssRules(String css) {
+  final rules = <_CssRule>[];
+  final re = RegExp(r'([^{}]+)\{([^{}]*)\}');
+  for (final m in re.allMatches(css)) {
+    final decls = _parseCssDecls(m.group(2)!);
+    if (decls.isEmpty) continue;
+    for (final sel in m.group(1)!.split(',')) {
+      final s = sel.trim().toLowerCase();
+      if (s.isNotEmpty) rules.add(_CssRule(s, decls));
+    }
+  }
+  return rules;
+}
+
+bool _selectorHas(String selector, String token) {
+  final cleaned = selector.replaceAll(RegExp(r'::?[a-z-]+(\([^)]*\))?'), ' ');
+  for (final part in cleaned.split(RegExp(r'[\s>+~]+'))) {
+    final t = part.trim().replaceAll(RegExp(r'\..*$'), '');
+    if (t == token) return true;
+  }
+  return false;
+}
+
+Map<String, String> _cssFor(
+    List<_CssRule> rules, bool Function(String selector) match) {
+  final out = <String, String>{};
+  for (final r in rules) {
+    if (match(r.selector)) out.addAll(r.decls);
+  }
+  return out;
+}
+
+/// Parses a CSS color (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()/rgba()` or a few
+/// common names) into an ARGB int.
+int? parseCssColor(String? raw) {
+  if (raw == null) return null;
+  final v = raw.trim().toLowerCase();
+  if (v.isEmpty) return null;
+  if (v.startsWith('#')) {
+    var h = v.substring(1);
+    if (h.length == 3) {
+      h = h.split('').map((c) => '$c$c').join();
+    }
+    if (h.length == 6) {
+      final n = int.tryParse(h, radix: 16);
+      if (n != null) return 0xFF000000 | n;
+    }
+    if (h.length == 8) {
+      final n = int.tryParse(h, radix: 16);
+      if (n != null) return n;
+    }
+    return null;
+  }
+  final rgb = RegExp(r'rgba?\(([^)]+)\)').firstMatch(v);
+  if (rgb != null) {
+    final parts =
+        rgb.group(1)!.split(',').map((e) => double.tryParse(e.trim())).toList();
+    if (parts.length >= 3 &&
+        parts[0] != null &&
+        parts[1] != null &&
+        parts[2] != null) {
+      final r = parts[0]!.round().clamp(0, 255);
+      final g = parts[1]!.round().clamp(0, 255);
+      final b = parts[2]!.round().clamp(0, 255);
+      return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+  }
+  const named = <String, int>{
+    'white': 0xFFFFFFFF,
+    'black': 0xFF000000,
+    'red': 0xFFFF0000,
+    'green': 0xFF008000,
+    'blue': 0xFF0000FF,
+    'yellow': 0xFFFFFF00,
+    'orange': 0xFFFFA500,
+    'gray': 0xFF808080,
+    'grey': 0xFF808080,
+  };
+  return named[v];
+}
+
+/// CSS length → vw (percent of the card width). `px`/`em`/`rem` are treated as
+/// design values on a 1920px-wide canvas.
+double? parseCssVw(String? raw) {
+  if (raw == null) return null;
+  final m = RegExp(r'^(-?[\d.]+)\s*(vw|vh|px|rem|em|%)?')
+      .firstMatch(raw.trim().toLowerCase());
+  if (m == null) return null;
+  final n = double.tryParse(m.group(1)!);
+  if (n == null) return null;
+  switch (m.group(2) ?? 'px') {
+    case 'vw':
+      return n;
+    case 'vh':
+      return n * 16 / 9;
+    case '%':
+      return n * 0.12;
+    case 'em':
+    case 'rem':
+      return n * 16 / 1920 * 100;
+    default:
+      return n / 1920 * 100;
+  }
+}
+
+double parseCssLetterSpacingEm(String? raw) {
+  if (raw == null) return 0;
+  final m =
+      RegExp(r'^(-?[\d.]+)\s*(em|px|vw)?').firstMatch(raw.trim().toLowerCase());
+  if (m == null) return 0;
+  final n = double.tryParse(m.group(1)!) ?? 0;
+  switch (m.group(2) ?? 'em') {
+    case 'px':
+      return (n / 16).clamp(0.0, 2.0);
+    case 'vw':
+      return (n * 0.5).clamp(0.0, 2.0);
+    default:
+      return n.clamp(0.0, 2.0);
+  }
+}
+
+/// Builds an [HtmlCard] from the HTML body and CSS the user typed. Values the
+/// CSS does not set fall back to the Zero Recap card defaults.
+HtmlCard parseHtmlCard(
+  String html,
+  String css, {
+  Color fallbackBg = const Color(0xFF050608),
+}) {
+  final inlineStyles =
+      RegExp(r'<style[^>]*>([\s\S]*?)</style>', caseSensitive: false)
+          .allMatches(html)
+          .map((m) => m.group(1)!)
+          .join('\n');
+  final rules = _parseCssRules('$inlineStyles\n$css');
+
+  final base = <String, String>{};
+  base.addAll(_cssFor(
+      rules, (s) => s == 'body' || s == 'html' || s.startsWith('body ')));
+  base.addAll(_cssFor(rules, (s) => s.contains('.frame')));
+  final tagDecls = _cssFor(rules, (s) => s.contains('.tag'));
+  final titleDecls = _cssFor(rules, (s) => _selectorHas(s, 'h1'));
+  final bodyDecls = _cssFor(rules, (s) => _selectorHas(s, 'p'));
+
+  var title = _htmlExtractTag(html, 'h1');
+  if (title.isEmpty) title = _htmlExtractTag(html, 'h2');
+  final bodyText = _htmlExtractTag(html, 'p');
+  final tagMatch = RegExp(
+    r'''<div[^>]*class=["']?[^"'>]*\btag\b[^"'>]*["']?[^>]*>([\s\S]*?)</div>''',
+    caseSensitive: false,
+  ).firstMatch(html);
+  final tag = tagMatch == null ? '' : _htmlStripTags(tagMatch.group(1)!);
+  final allText = _htmlStripTags(html);
+  final finalTitle = title.isNotEmpty
+      ? title
+      : (allText.isEmpty ? 'ZERO RECAP' : allText.split(' ').take(6).join(' '));
+
+  final bgDecl = base['background-color'] ?? base['background'];
+  var bg1 = colorToInt(fallbackBg);
+  var bg2 = bg1;
+  if (bgDecl != null && bgDecl.contains('gradient')) {
+    final cols = RegExp(r'(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))')
+        .allMatches(bgDecl)
+        .map((m) => parseCssColor(m.group(1)))
+        .whereType<int>()
+        .toList();
+    if (cols.isNotEmpty) {
+      bg1 = cols.first;
+      bg2 = cols.length > 1 ? cols[1] : cols.first;
+    }
+  } else {
+    final parsed = parseCssColor(bgDecl);
+    if (parsed != null) {
+      bg1 = parsed;
+      bg2 = parsed;
+    }
+  }
+
+  final baseColor = parseCssColor(base['color']);
+  final titleColor =
+      parseCssColor(titleDecls['color']) ?? baseColor ?? 0xFFF4ECDD;
+  final bodyColor =
+      parseCssColor(bodyDecls['color']) ?? baseColor ?? 0xFFC9C2B4;
+  final tagColor = parseCssColor(tagDecls['color']) ?? 0xFFFF7A57;
+
+  final titleVw = (parseCssVw(titleDecls['font-size']) ?? 7.5).clamp(3.0, 18.0);
+  final bodyVw = (parseCssVw(bodyDecls['font-size']) ?? 2.0).clamp(1.2, 8.0);
+  final tagVw = (parseCssVw(tagDecls['font-size']) ?? 1.3).clamp(0.8, 4.0);
+  final tagSpacing =
+      parseCssLetterSpacingEm(tagDecls['letter-spacing'] ?? '0.35em');
+
+  final familyRaw =
+      (titleDecls['font-family'] ?? base['font-family'] ?? '').toLowerCase();
+  var family = 'serif';
+  if (familyRaw.contains('mono')) {
+    family = 'mono';
+  } else if (familyRaw.contains('sans') ||
+      familyRaw.contains('arial') ||
+      familyRaw.contains('helvetica') ||
+      familyRaw.contains('instrument')) {
+    family = 'sans';
+  }
+
+  final italic = (titleDecls['font-style'] ?? '').contains('italic');
+  final alignRaw = (titleDecls['text-align'] ??
+          bodyDecls['text-align'] ??
+          base['text-align'] ??
+          'center')
+      .toLowerCase();
+  final align = alignRaw.contains('left') ? 'left' : 'center';
+
+  return HtmlCard(
+    tag: tag,
+    title: finalTitle,
+    body: bodyText,
+    bg1: bg1,
+    bg2: bg2,
+    titleColor: titleColor,
+    bodyColor: bodyColor,
+    tagColor: tagColor,
+    titleVw: titleVw,
+    bodyVw: bodyVw,
+    tagVw: tagVw,
+    tagSpacingEm: tagSpacing,
+    family: family,
+    italicTitle: italic,
+    align: align,
+  );
+}
+
+/// Pixel-perfect companion to the Kotlin `drawHtmlFrame` renderer. Draws only
+/// the card typography; the surrounding widget supplies the gradient backdrop.
+class HtmlCardPreview extends StatelessWidget {
+  final HtmlCard card;
+  final double localT;
+  final String motion;
+
+  const HtmlCardPreview({
+    super.key,
+    required this.card,
+    required this.localT,
+    this.motion = 'zoom',
+  });
+
+  String _family() {
+    switch (card.family) {
+      case 'mono':
+        return 'PlexMono';
+      case 'sans':
+        return 'Instrument Sans';
+      default:
+        return 'Georgia';
+    }
+  }
+
+  TextAlign _align() =>
+      card.align == 'left' ? TextAlign.left : TextAlign.center;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.infinite,
+      painter: _HtmlCardPainter(
+        card: card,
+        localT: localT,
+        motion: motion,
+        family: _family(),
+        align: _align(),
+      ),
+    );
+  }
+}
+
+class _HtmlCardPainter extends CustomPainter {
+  final HtmlCard card;
+  final double localT;
+  final String motion;
+  final String family;
+  final TextAlign align;
+
+  _HtmlCardPainter({
+    required this.card,
+    required this.localT,
+    required this.motion,
+    required this.family,
+    required this.align,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w <= 0 || h <= 0) return;
+    final tt = (localT / 0.65).clamp(0.0, 1.0);
+    final eased = 1 - (1 - tt) * (1 - tt);
+    final contentWidth = w * 0.84;
+    final left = (w - contentWidth) / 2;
+
+    final tagSize = max(h * 0.012, w * card.tagVw / 100).toDouble();
+    final titleSize = (w * card.titleVw / 100).clamp(h * 0.04, h * 0.16);
+    final bodySize = (w * card.bodyVw / 100).clamp(h * 0.018, h * 0.08);
+
+    final tagPaint = TextPainter(
+      text: TextSpan(
+        text: card.tag.toUpperCase(),
+        style: TextStyle(
+          fontFamily: 'PlexMono',
+          color: Color(card.tagColor),
+          fontSize: tagSize,
+          letterSpacing: card.tagSpacingEm * tagSize,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: align,
+      maxLines: 3,
+    )..layout(maxWidth: contentWidth);
+
+    final titlePaint = TextPainter(
+      text: TextSpan(
+        text: card.title,
+        style: TextStyle(
+          fontFamily: family,
+          fontStyle: card.italicTitle ? FontStyle.italic : FontStyle.normal,
+          color: Color(card.titleColor),
+          fontSize: titleSize,
+          height: 1.08,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: align,
+      maxLines: 4,
+    )..layout(maxWidth: contentWidth);
+
+    final bodyPaint = TextPainter(
+      text: TextSpan(
+        text: card.body,
+        style: TextStyle(
+          fontFamily: family,
+          color: Color(card.bodyColor),
+          fontSize: bodySize,
+          height: 1.25,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: align,
+      maxLines: 5,
+    )..layout(maxWidth: contentWidth);
+
+    final items = <TextPainter>[];
+    if (card.tag.isNotEmpty) items.add(tagPaint);
+    if (card.title.isNotEmpty) items.add(titlePaint);
+    if (card.body.isNotEmpty) items.add(bodyPaint);
+    if (items.isEmpty) return;
+
+    final gapTag = h * 0.025;
+    final gapBody = h * 0.035;
+    var totalH = 0.0;
+    for (final it in items) totalH += it.height;
+    if (items.length > 1) totalH += gapTag;
+    if (items.length > 2) totalH += gapBody;
+
+    canvas.save();
+    switch (motion) {
+      case 'zoom':
+        final s = 1 + (1 - eased) * 0.08;
+        canvas.translate(w / 2, h / 2);
+        canvas.scale(s, s);
+        canvas.translate(-w / 2, -h / 2);
+      case 'slide':
+      case 'push':
+        canvas.translate((1 - eased) * w * 0.35, 0);
+      case 'rise':
+        canvas.translate(0, (1 - eased) * h * 0.2);
+      case 'fade':
+        break;
+    }
+
+    var y = (h - totalH) / 2;
+    for (var i = 0; i < items.length; i++) {
+      final it = items[i];
+      it.paint(canvas, Offset(left, y));
+      y += it.height;
+      if (i < items.length - 1) {
+        y += i == items.length - 2 ? gapBody : gapTag;
+      }
+    }
+    canvas.restore();
+
+    if (motion == 'fade' && tt < 1) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, w, h),
+        Paint()..color = Color.fromARGB(((1 - tt) * 160).round(), 0, 0, 0),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HtmlCardPainter oldDelegate) =>
+      oldDelegate.card != card ||
+      oldDelegate.localT != localT ||
+      oldDelegate.motion != motion;
 }

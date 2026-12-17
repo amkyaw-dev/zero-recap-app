@@ -32,7 +32,6 @@ const Map<String, String> kStringsEn = {
   'start.lede':
       'Arrange scenes, write the narration, hear it with text-to-speech, and render a shareable video — all from one Android app.',
   'start.cta': 'Open the editor',
-  'start.secondary': 'Try the demo project',
   'start.step1t': 'Shape the scenes',
   'start.step1d':
       'Import movie clips or start from cinematic scene templates with titles and transitions.',
@@ -200,6 +199,16 @@ const Map<String, String> kStringsEn = {
   'tts.stream': 'Live SRT format stream',
   'tts.speaker': 'Speaker',
   'tts.generate': 'Generate',
+  'tts.generateOnnx': 'Generate · Nara v1 ONNX',
+  'tts.generateGemini': 'Gemini TTS',
+  'tts.geminiSection': 'Gemini TTS (separate)',
+  'tts.geminiSeparate':
+      'Gemini is separate from Nara models. It uses your Gemini API key and sends the script to Google.',
+  'tts.deviceSection': 'Device voice (offline)',
+  'tts.naraVoice': 'Nara v1 voice',
+  'tts.naraSpeaker': 'single speaker',
+  'tts.naraVoiceNone':
+      'No Nara v1 voice installed yet. Download one in Settings → Nara ONNX models.',
   'tts.read': 'Read',
   'tts.waiting': 'Generating voice…',
   'tts.waitingRead': 'Reading…',
@@ -211,14 +220,14 @@ const Map<String, String> kStringsEn = {
   'tts.noHistory': 'No history yet.',
   'tts.load': 'Load',
   'tts.audioHint':
-      'With a Gemini API key, Generate creates downloadable WAV audio. Without a key, Download saves the SRT script.',
+      'Nara v1 Generate makes a downloadable WAV with the on-device ONNX voice. Without audio, Download saves the SRT script.',
   'tts.speakerHint':
-      'Speakers are Gemini TTS voices. Device reading uses the voice selected below.',
+      'Speakers are Gemini TTS voices — separate from Nara v1. Device reading uses the voice selected below.',
   'tts.srtPlaceholder':
       '1\n00:00:00,000 --> 00:00:03,000\nAt midnight, the city hummed with secrets.',
   'tts.plainNote': 'Plain text lines become timed cues automatically.',
   'tts.engineNote':
-      'Narration engine: Nara v1 (Gemini TTS with a saved key, otherwise device voice).',
+      'Nara v1 uses the Piper ONNX voice downloaded to this phone. Gemini TTS is a separate path that needs a Gemini key.',
   'tts.noCues': 'No cues yet. Type SRT or plain text above.',
   'tts.cues': 'cues',
   'settings.eyebrow': 'Preferences',
@@ -255,16 +264,17 @@ const Map<String, String> kStringsEn = {
       'Zero Recap is an offline-first Flutter + Kotlin movie recap studio. No account, no uploads — projects stay on this device.',
   'settings.aboutAdmin.t': 'Admin',
   'settings.aboutAdmin.d':
-      'Local admin controls: export the project file, reset to the demo scenes, or clear everything saved on this device.',
+      'Local admin controls: export the project file, start a new empty project, or clear everything saved on this device.',
   'settings.export': 'Export project (.json)',
-  'settings.resetProject': 'Reset project',
+  'settings.resetProject': 'New empty project',
   'settings.clearAll': 'Clear all data',
   'settings.version': 'Version',
   'settings.storage': 'Saved locally',
-  'settings.confirmReset': 'Reset the project to the demo scenes?',
+  'settings.confirmReset':
+      'Start a new empty project? Scenes and subtitles will be cleared.',
   'settings.confirmClear':
       'Clear everything? This removes your project, preferences and saved key.',
-  'settings.resetDone': 'Project reset',
+  'settings.resetDone': 'New empty project ready',
   'settings.cleared': 'All data cleared',
   'settings.exported': 'Project exported',
   'settings.scenesCount': 'scenes',
@@ -294,11 +304,13 @@ const Map<String, String> kStringsEn = {
   'toast.autoDone': 'Auto scenes generated',
   'toast.ttsJobStarted': 'Nara v1 is generating narration in the background.',
   'toast.sceneJobStarted': 'Nara sar is writing your scenes in the background.',
-  'toast.demoLoaded': 'Demo project loaded',
   'toast.splitDone': 'Scene split',
   'toast.ttsDone': 'Voice generated',
   'toast.ttsFailed': 'Could not generate audio',
-  'toast.ttsNeedKey': 'Add a Gemini API key in Settings to generate audio.',
+  'toast.ttsNeedKey': 'Add a Gemini API key in Settings to use Gemini TTS.',
+  'toast.ttsNeedModel': 'Download the Nara v1 ONNX model in Settings first.',
+  'toast.ttsEnglishOnly':
+      'Nara v1 ONNX speaks English text. Use Gemini TTS or Device voice for Burmese.',
   'common.close': 'Close',
   'common.ok': 'OK',
   'editor.renderPath': 'Saved to',
@@ -318,6 +330,52 @@ const Map<String, String> kStringsEn = {
   'job.failed': 'Failed',
   'toast.added': 'Added',
   'editor.sceneOf': 'Scene',
+  'editor.scenesTimeline': 'Scenes & timeline',
+  'editor.naraSarSrt': 'Nara sar · Movie → SRT',
+  'editor.naraSarSrtHint':
+      'Transcribes the movie audio into SRT subtitles on this phone with the Whisper ONNX model.',
+  'editor.naraSarSrtHintModel':
+      'Download the Nara sar ONNX model in Settings to transcribe movie audio on this phone.',
+  'editor.naraSarShort': 'Nara sar',
+  'editor.sceneOff': 'OFF',
+  'editor.sceneEnabled': 'Scene ON / OFF',
+  'editor.sceneToggle': 'Scene ON/OFF',
+  'editor.sceneOnHint': 'Included in recap playback and MP4 render',
+  'editor.sceneOffHint': 'Skipped in playback and MP4 render',
+  'editor.sceneOnToast': 'Scene ON — included in recap',
+  'editor.sceneOffToast': 'Scene OFF — skipped in playback and render',
+  'toast.transcribeStarted': 'Nara sar is making subtitles…',
+  'toast.transcribeDone': 'SRT subtitles added',
+  'toast.transcribeEmpty': 'No speech found in the audio',
+  'toast.transcribeNeedVideo': 'Upload a movie (or audio) first',
+  'toast.transcribeNeedModel':
+      'Download the Nara sar ONNX model in Settings first.',
+  'toast.transcribeFailed': 'Transcription failed',
+  'toast.renderNone': 'Turn on at least one scene to render',
+  'job.transcribe': 'Nara sar · Movie → SRT',
+  'job.extracting': 'Extracting audio…',
+  'job.decoding': 'Decoding audio to 16 kHz…',
+  'job.transcribing': 'Transcribing speech…',
+  'job.speaking': 'Synthesising narration…',
+  'job.transcribeDone': 'SRT ready',
+  'job.noSpeech': 'No speech found',
+  'models.title': 'Nara ONNX models',
+  'models.note':
+      'Download once, then Nara runs on the phone — no cloud needed.',
+  'models.download': 'Download',
+  'models.delete': 'Delete',
+  'models.installed': 'Installed',
+  'models.notInstalled': 'Not installed',
+  'models.downloading': 'Downloading',
+  'models.done': 'Model installed',
+  'models.failed': 'Model download failed',
+  'models.deleted': 'Model deleted',
+  'models.asr': 'Nara sar · ASR',
+  'models.tts': 'Nara v1 · TTS',
+  'models.ready': 'On the phone',
+  'tts.savedAudio': 'Saved to scene with Nara v1 narration',
+  'tts.engineOnnx':
+      'Nara v1 runs on the phone with the downloaded Piper ONNX voice.',
 };
 
 const Map<String, String> kStringsMy = {
@@ -353,7 +411,6 @@ const Map<String, String> kStringsMy = {
   'start.lede':
       'မြင်ကွင်းများ စီစဉ်ပါ၊ ဇာတ်ကြောင်းရေးပါ၊ TTS ဖြင့် အသံထွက်နားထောင်ပါ၊ ပြီးရင် မျှဝေနိုင်တဲ့ ဗီဒီယိုအဖြစ် ရင်ဒါလုပ်ပါ — အားလုံး Android app တစ်ခုတည်းမှာပဲ။',
   'start.cta': 'တည်းဖြတ်ခန်းကို ဖွင့်ပါ',
-  'start.secondary': 'နမူနာ ပရောဂျက် စမ်းကြည့်ပါ',
   'start.step1t': 'မြင်ကွင်းများ ပုံဖော်ပါ',
   'start.step1d':
       'ရုပ်ရှင်ကလစ်များ တင်ပါ သို့မဟုတ် ခေါင်းစဉ်နှင့် ကူးပြောင်းမှုပါတဲ့ နမူနာမြင်ကွင်းများဖြင့် စတင်ပါ။',
@@ -522,6 +579,16 @@ const Map<String, String> kStringsMy = {
   'tts.stream': 'တိုက်ရိုက် SRT စီးကြောင်း',
   'tts.speaker': 'အသံပြောသူ',
   'tts.generate': 'ဖန်တီးရန်',
+  'tts.generateOnnx': 'ဖန်တီး · Nara v1 ONNX',
+  'tts.generateGemini': 'Gemini TTS',
+  'tts.geminiSection': 'Gemini TTS (သီးခြား)',
+  'tts.geminiSeparate':
+      'Gemini သည် Nara model များနှင့် သီးခြားဖြစ်သည်။ သင့် Gemini API key ကိုသုံးပြီး စာသားကို Google သို့ ပို့သည်။',
+  'tts.deviceSection': 'စက် အသံ (offline)',
+  'tts.naraVoice': 'Nara v1 အသံ',
+  'tts.naraSpeaker': 'အသံတစ်ခုတည်း',
+  'tts.naraVoiceNone':
+      'Nara v1 အသံ မရှိသေးပါ။ Settings → Nara ONNX models မှာ download လုပ်ပါ။',
   'tts.read': 'ဖတ်ပြရန်',
   'tts.waiting': 'အသံ ဖန်တီးနေသည်…',
   'tts.waitingRead': 'ဖတ်ပြနေသည်…',
@@ -533,9 +600,9 @@ const Map<String, String> kStringsMy = {
   'tts.noHistory': 'မှတ်တမ်း မရှိသေးပါ။',
   'tts.load': 'ဖွင့်ရန်',
   'tts.audioHint':
-      'Gemini API key ရှိလျှင် Generate သည် ဒေါင်းလုဒ်ရနိုင်သော WAV အသံ ဖန်တီးမည်။ ကီးမရှိလျှင် Download သည် SRT စာသားကို သိမ်းမည်။',
+      'Nara v1 Generate သည် ဖုန်းပေါ်မှ ONNX အသံဖြင့် ဒေါင်းလုဒ်ရနိုင်သော WAV ဖန်တီးမည်။ အသံဖိုင်မရှိလျှင် Download သည် SRT စာသားကို သိမ်းမည်။',
   'tts.speakerHint':
-      'အသံပြောသူများသည် Gemini TTS အသံများ ဖြစ်သည်။ စက်ဖတ်ပြမှုသည် အောက်တွင် ရွေးထားသော အသံကို သုံးသည်။',
+      'အသံပြောသူများသည် Gemini TTS အသံများ ဖြစ်ပြီး Nara v1 နှင့် သီးခြားဖြစ်သည်။ စက်ဖတ်ပြမှုသည် အောက်တွင် ရွေးထားသော အသံကို သုံးသည်။',
   'tts.srtPlaceholder':
       '1\n00:00:00,000 --> 00:00:03,000\nသန်းခေါင်ယံတွင် မြို့တော်က လျှို့ဝှက်ချက်များဖြင့် တုန်ခါနေသည်။',
   'tts.plainNote':
@@ -544,7 +611,7 @@ const Map<String, String> kStringsMy = {
       'စာတန်း မရှိသေးပါ။ အပေါ်တွင် SRT သို့မဟုတ် ရိုးရိုးစာသား ရေးပါ။',
   'tts.cues': 'စာတန်း',
   'tts.engineNote':
-      'အသံ အင်ဂျင်: Nara v1 (Gemini key သိမ်းထားရင် Gemini TTS၊ မရှိရင် စက် အသံ)။',
+      'Nara v1 သည် download လုပ်ထားတဲ့ Piper ONNX အသံနဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။ Gemini TTS သည် Gemini key လိုအပ်တဲ့ သီးခြားလမ်းကြောင်း ဖြစ်သည်။',
   'settings.eyebrow': 'ရွေးချယ်မှုများ',
   'settings.title1': 'သင့်ပုံစံဖြစ်အောင် ',
   'settings.title2': 'ပြင်ဆင်ပါ။',
@@ -579,17 +646,17 @@ const Map<String, String> kStringsMy = {
       'Zero Recap သည် Flutter + Kotlin ဖြင့် တည်ဆောက်ထားသော offline-first ရုပ်ရှင် အနှစ်ချုပ် စတူဒီယို ဖြစ်သည်။ အကောင့်မလို၊ upload မလို — ပရောဂျက်များသည် ဤစက်တွင်သာ ရှိသည်။',
   'settings.aboutAdmin.t': 'စီမံခန့်ခွဲသူ',
   'settings.aboutAdmin.d':
-      'စက်တွင်းမှ စီမံခန့်ခွဲမှု — ပရောဂျက်ဖိုင် ထုတ်ယူခြင်း၊ နမူနာမြင်ကွင်းများသို့ ပြန်လည်သတ်မှတ်ခြင်း သို့မဟုတ် ဤစက်တွင် သိမ်းထားသမျှ ရှင်းလင်းခြင်း။',
+      'စက်တွင်းမှ စီမံခန့်ခွဲမှု — ပရောဂျက်ဖိုင် ထုတ်ယူခြင်း၊ ပရောဂျက်အသစ် စတင်ခြင်း သို့မဟုတ် ဤစက်တွင် သိမ်းထားသမျှ ရှင်းလင်းခြင်း။',
   'settings.export': 'ပရောဂျက် ထုတ်ယူ (.json)',
-  'settings.resetProject': 'ပရောဂျက် ပြန်လည်သတ်မှတ်',
+  'settings.resetProject': 'ပရောဂျက် အသစ်',
   'settings.clearAll': 'ဒေတာအားလုံး ရှင်းလင်း',
   'settings.version': 'ဗားရှင်း',
   'settings.storage': 'စက်တွင်သိမ်း',
   'settings.confirmReset':
-      'ပရောဂျက်ကို နမူနာမြင်ကွင်းများသို့ ပြန်လည်သတ်မှတ်မလား?',
+      'ပရောဂျက်အသစ် စတင်မလား? မြင်ကွင်းများနှင့် စာတန်းများ ပျက်သွားမည်။',
   'settings.confirmClear':
       'အားလုံး ရှင်းလင်းမလား? ပရောဂျက်၊ ရွေးချယ်မှုနှင့် သိမ်းထားသော ကီး ပျက်မည်။',
-  'settings.resetDone': 'ပရောဂျက် ပြန်လည်သတ်မှတ်ပြီး',
+  'settings.resetDone': 'ပရောဂျက်အသစ် အသင့်ဖြစ်ပြီ',
   'settings.cleared': 'ဒေတာအားလုံး ရှင်းလင်းပြီး',
   'settings.exported': 'ပရောဂျက် ထုတ်ယူပြီး',
   'settings.scenesCount': 'မြင်ကွင်း',
@@ -620,11 +687,14 @@ const Map<String, String> kStringsMy = {
   'toast.ttsJobStarted': 'Nara v1 က အသံကို နောက်ကွယ်မှာ ဖန်တီးနေပါတယ်။',
   'toast.sceneJobStarted':
       'Nara sar က မြင်ကွင်းတွေကို နောက်ကွယ်မှာ ရေးနေပါတယ်။',
-  'toast.demoLoaded': 'Demo project ကို ဖွင့်ပြီးပါပြီ',
   'toast.splitDone': 'မြင်ကွင်း ခွဲပြီး',
   'toast.ttsDone': 'အသံ ဖန်တီးပြီး',
   'toast.ttsFailed': 'အသံ ဖန်တီးမရပါ',
-  'toast.ttsNeedKey': 'အသံ ဖန်တီးရန် Settings တွင် Gemini API key ထည့်ပါ။',
+  'toast.ttsNeedKey': 'Gemini TTS သုံးရန် Settings တွင် Gemini API key ထည့်ပါ။',
+  'toast.ttsNeedModel':
+      'Nara v1 ONNX model ကို Settings မှာ အရင် download လုပ်ပါ။',
+  'toast.ttsEnglishOnly':
+      'Nara v1 ONNX သည် အင်္ဂလိပ်စာသားသာ ဖတ်သည်။ မြန်မာစာသားအတွက် Gemini TTS သို့မဟုတ် စက် အသံ ကို သုံးပါ။',
   'common.close': 'ပိတ်ရန်',
   'common.ok': 'OK',
   'editor.renderPath': 'သိမ်းထားသည့်နေရာ',
@@ -645,6 +715,52 @@ const Map<String, String> kStringsMy = {
   'job.failed': 'မအောင်မြင်ပါ',
   'toast.added': 'ထည့်ပြီး',
   'editor.sceneOf': 'မြင်ကွင်း',
+  'editor.scenesTimeline': 'မြင်ကွင်းများနှင့် Timeline',
+  'editor.naraSarSrt': 'Nara sar · ရုပ်ရှင် → SRT',
+  'editor.naraSarSrtHint':
+      'ရုပ်ရှင်ထဲက အသံကို Whisper ONNX နဲ့ ဖုန်းပေါ်မှာတင် စာသားထုတ်ပြီး SRT ထုတ်ပေးသည်။',
+  'editor.naraSarSrtHintModel':
+      'ရုပ်ရှင်အသံ စာသားထုတ်ရန် Settings မှာ Nara sar ONNX model ကို download လုပ်ပါ။',
+  'editor.naraSarShort': 'Nara sar',
+  'editor.sceneOff': 'OFF',
+  'editor.sceneEnabled': 'Scene ON / OFF',
+  'editor.sceneToggle': 'Scene ON/OFF',
+  'editor.sceneOnHint': 'Recap playback နဲ့ MP4 render ထဲ ပါသည်',
+  'editor.sceneOffHint': 'Playback နဲ့ render မှာ ကျော်သွားသည်',
+  'editor.sceneOnToast': 'Scene ON — recap ထဲ ပါပြီ',
+  'editor.sceneOffToast': 'Scene OFF — playback/render မှာ ကျော်သွားမည်',
+  'toast.transcribeStarted': 'Nara sar က စာတန်း ထုတ်နေသည်…',
+  'toast.transcribeDone': 'SRT စာတန်း ထည့်ပြီးပါပြီ',
+  'toast.transcribeEmpty': 'အသံထဲမှာ စကားပြော မတွေ့ပါ',
+  'toast.transcribeNeedVideo': 'အရင် movie (သို့) audio upload လုပ်ပါ',
+  'toast.transcribeNeedModel':
+      'Nara sar ONNX model ကို Settings မှာ အရင် download လုပ်ပါ။',
+  'toast.transcribeFailed': 'စာသားထုတ်မရပါ',
+  'toast.renderNone': 'Render လုပ်ရန် မြင်ကွင်း တစ်ခုခု ဖွင့်ထားပါ',
+  'job.transcribe': 'Nara sar · ရုပ်ရှင် → SRT',
+  'job.extracting': 'အသံ ထုတ်နေသည်…',
+  'job.decoding': 'အသံကို 16 kHz ပြောင်းနေသည်…',
+  'job.transcribing': 'စကားပြောကို စာသားထုတ်နေသည်…',
+  'job.speaking': 'အသံ ဖန်တီးနေသည်…',
+  'job.transcribeDone': 'SRT အသင့်ဖြစ်ပြီ',
+  'job.noSpeech': 'စကားပြော မတွေ့ပါ',
+  'models.title': 'Nara ONNX model များ',
+  'models.note':
+      'တစ်ခါ download လုပ်ပြီးရင် Nara က ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည် — cloud မလိုပါ။',
+  'models.download': 'Download',
+  'models.delete': 'ဖျက်ရန်',
+  'models.installed': 'ထည့်ထားပြီး',
+  'models.notInstalled': 'မထည့်ရသေး',
+  'models.downloading': 'Download လုပ်နေသည်',
+  'models.done': 'Model ထည့်ပြီးပါပြီ',
+  'models.failed': 'Model download မအောင်မြင်ပါ',
+  'models.deleted': 'Model ဖျက်ပြီးပါပြီ',
+  'models.asr': 'Nara sar · ASR',
+  'models.tts': 'Nara v1 · TTS',
+  'models.ready': 'ဖုန်းပေါ်တွင် အသင့်',
+  'tts.savedAudio': 'Nara v1 အသံနဲ့အတူ မြင်ကွင်းသို့ သိမ်းပြီး',
+  'tts.engineOnnx':
+      'Nara v1 က download လုပ်ထားတဲ့ Piper ONNX အသံနဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။',
 };
 
 String tr(String lang, String key, [Map<String, String>? vars]) {

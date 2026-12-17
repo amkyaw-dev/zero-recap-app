@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/file_service.dart';
+import '../services/nara_models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -24,6 +25,10 @@ class _TtsPageState extends State<TtsPage> {
   AudioPlayer? _player;
   bool _playingAudio = false;
   bool _voicesLoaded = false;
+
+  List<NaraModelSpec> _naraVoices(
+          List<NaraModelSpec> all, NaraModels models, AppController ctrl) =>
+      all.where((v) => ctrl.naraModels.isInstalled(v.id)).toList();
 
   AudioPlayer get _audio {
     final existing = _player;
@@ -68,6 +73,27 @@ class _TtsPageState extends State<TtsPage> {
 
   Future<void> _generate(AppController ctrl) async {
     final result = await ctrl.generateTtsAudio();
+    if (!mounted) return;
+    switch (result) {
+      case 'need-model':
+        showAppToast(context, ctrl.t('toast.ttsNeedModel'));
+        break;
+      case 'lang':
+        showAppToast(context, ctrl.t('toast.ttsEnglishOnly'));
+        break;
+      case 'no-cues':
+        showAppToast(context, ctrl.t('toast.noCaption'));
+        break;
+      case 'ok':
+        showAppToast(context, ctrl.t('toast.ttsDone'));
+        break;
+      default:
+        showAppToast(context, ctrl.t('toast.ttsFailed'));
+    }
+  }
+
+  Future<void> _generateGemini(AppController ctrl) async {
+    final result = await ctrl.generateTtsAudioGemini();
     if (!mounted) return;
     switch (result) {
       case 'need-key':
@@ -123,11 +149,9 @@ class _TtsPageState extends State<TtsPage> {
       showAppToast(context, ctrl.t('toast.noCaption'));
       return;
     }
-    ctrl.updateScene(
-      scene.id,
-      (s) => s.copyWith(caption: cues.map((c) => c.text).join(' ').trim()),
-    );
-    showAppToast(context, ctrl.t('tts.saved'));
+    final hasAudio = ctrl.ttsAudioPath != null && ctrl.ttsAudioPath!.isNotEmpty;
+    ctrl.attachTtsToSelectedScene(_srtController.text);
+    showAppToast(context, ctrl.t(hasAudio ? 'tts.savedAudio' : 'tts.saved'));
   }
 
   @override
@@ -194,16 +218,65 @@ class _TtsPageState extends State<TtsPage> {
                     Row(
                       children: [
                         Pill(t('editor.naraV1')),
+                        const SizedBox(width: 6),
+                        Pill(ctrl.naraV1ModelReady ? 'ONNX' : '—'),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            t('tts.engineNote'),
+                            ctrl.naraV1ModelReady
+                                ? t('tts.engineOnnx')
+                                : t('tts.engineNote'),
                             style: const TextStyle(
                                 color: AppColors.textFaint, fontSize: 11.5),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    if (_naraVoices(ctrl.naraV1Voices, ctrl.naraModels, ctrl)
+                        .isNotEmpty) ...[
+                      Labeled(
+                        label: t('tts.naraVoice'),
+                        trailing: MonoLabel(t('tts.naraSpeaker'),
+                            color: AppColors.textDim),
+                        child: DropdownButtonFormField<String>(
+                          key: const Key('tts-nara-voice'),
+                          isExpanded: true,
+                          value: ctrl.naraV1Voices
+                                  .any((v) => v.id == ctrl.naraVoiceId)
+                              ? ctrl.naraVoiceId
+                              : null,
+                          dropdownColor: AppColors.panelHi,
+                          hint: Text(
+                            t('tts.naraVoice'),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          items: _naraVoices(
+                                  ctrl.naraV1Voices, ctrl.naraModels, ctrl)
+                              .map((v) => DropdownMenuItem(
+                                    value: v.id,
+                                    child: Text(
+                                      v.voice ?? v.title,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13.5),
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (id) {
+                            if (id != null) {
+                              ctrl.setNaraVoice(id);
+                              setState(() {});
+                            }
+                          },
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        t('tts.naraVoiceNone'),
+                        style: const TextStyle(
+                            color: AppColors.accentHi, fontSize: 12),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     if (scenes.isNotEmpty) ...[
                       Labeled(
@@ -285,7 +358,15 @@ class _TtsPageState extends State<TtsPage> {
                               ? null
                               : () => _generate(ctrl),
                           icon: const Icon(Icons.auto_awesome, size: 16),
-                          label: Text(t('tts.generate')),
+                          label: Text(t('tts.generateOnnx')),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('tts-gemini-btn'),
+                          onPressed: ctrl.ttsGenerating || ctrl.ttsReading
+                              ? null
+                              : () => _generateGemini(ctrl),
+                          icon: const Icon(Icons.public, size: 16),
+                          label: Text(t('tts.generateGemini')),
                         ),
                         OutlinedButton.icon(
                           key: const Key('tts-read-btn'),
@@ -359,13 +440,15 @@ class _TtsPageState extends State<TtsPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PanelHeader(
-                      t('tts.speaker'),
-                      trailing: MonoLabel(
-                        ctrl.voices.isEmpty
-                            ? t('tts.noVoices')
-                            : '${ctrl.voices.length} ${t('tts.voices')}',
-                      ),
+                      t('tts.geminiSection'),
+                      trailing: const Pill('Gemini'),
                     ),
+                    const SizedBox(height: 6),
+                    Text(t('tts.geminiSeparate'),
+                        style: const TextStyle(
+                            color: AppColors.textFaint,
+                            fontSize: 12,
+                            height: 1.45)),
                     const SizedBox(height: 10),
                     Labeled(
                       label: t('tts.speaker'),
@@ -393,7 +476,18 @@ class _TtsPageState extends State<TtsPage> {
                     Text(t('tts.speakerHint'),
                         style: const TextStyle(
                             color: AppColors.textFaint, fontSize: 12)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    PanelHeader(
+                      t('tts.deviceSection'),
+                      trailing: MonoLabel(
+                        ctrl.voices.isEmpty
+                            ? t('tts.noVoices')
+                            : '${ctrl.voices.length} ${t('tts.voices')}',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Labeled(
                       label: t('tts.voice'),
                       child: DropdownButtonFormField<String>(

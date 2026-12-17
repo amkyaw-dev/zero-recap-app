@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
-import '../ui.dart';
 import '../widgets/scene_painter.dart';
 
 class StartPage extends StatelessWidget {
@@ -16,7 +15,7 @@ class StartPage extends StatelessWidget {
     final ctrl = AppScope.of(context);
     final t = ctrl.t;
     final isMy = ctrl.isMyanmar;
-    final scene = ctrl.project.selectedScene ?? ctrl.project.scenes.first;
+    final scene = ctrl.project.selectedScene;
     final steps = [
       ['01', t('start.step1t'), t('start.step1d')],
       ['02', t('start.step2t'), t('start.step2d')],
@@ -86,20 +85,12 @@ class StartPage extends StatelessWidget {
                     icon: const Icon(Icons.movie_creation_outlined, size: 17),
                     label: Text(t('start.cta')),
                   ),
-                  OutlinedButton.icon(
-                    key: const Key('start-demo'),
-                    onPressed: () {
-                      ctrl.resetProject();
-                      ctrl.setTab(1);
-                      showAppToast(context, t('toast.demoLoaded'));
-                    },
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: Text(t('start.secondary')),
-                  ),
                 ],
               ),
-              const SizedBox(height: 20),
-              _HeroStage(scene: scene, ctrl: ctrl),
+              if (scene != null) ...[
+                const SizedBox(height: 20),
+                _HeroStage(scene: scene, ctrl: ctrl),
+              ],
               const SizedBox(height: 20),
               Panel(
                 child: Column(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/nara_models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -87,6 +88,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
+              _NaraModelsPanel(ctrl: ctrl),
               const SizedBox(height: 14),
               Panel(
                 child: Column(
@@ -419,6 +422,159 @@ class _AboutTile extends StatelessWidget {
                   color: AppColors.textDim, height: 1.6, fontSize: 13.5),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NaraModelsPanel extends StatelessWidget {
+  final AppController ctrl;
+  const _NaraModelsPanel({required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ctrl.t;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeader(
+            t('models.title'),
+            trailing: const Pill('ONNX'),
+          ),
+          const SizedBox(height: 8),
+          Text(t('models.note'),
+              style: const TextStyle(color: AppColors.textDim, height: 1.5)),
+          const SizedBox(height: 12),
+          for (final spec in NaraModels.catalog) ...[
+            _tile(context, spec),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, NaraModelSpec spec) {
+    final t = ctrl.t;
+    final downloading = ctrl.modelDownloading.contains(spec.id);
+    final progress = ctrl.modelProgress[spec.id] ?? 0;
+    final installed = ctrl.naraModels.isInstalled(spec.id);
+    final kind = spec.engine == 'asr' ? t('models.asr') : t('models.tts');
+    final okColor = const Color(0xFF7BE0A6);
+    return Container(
+      key: Key('model-tile-${spec.id}'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B0D11),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: installed ? okColor.withOpacity(0.5) : AppColors.lineSoft,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MonoLabel(
+                      kind,
+                      size: 9.5,
+                      color: installed ? okColor : AppColors.accentHi,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      spec.title,
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              Pill('${spec.totalMb.toStringAsFixed(0)} MB'),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            spec.detail,
+            style: const TextStyle(
+                color: AppColors.textDim, fontSize: 12, height: 1.45),
+          ),
+          const SizedBox(height: 10),
+          if (downloading) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: progress <= 0 ? null : progress,
+                minHeight: 4,
+                backgroundColor: AppColors.line,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(height: 6),
+            MonoLabel(
+              '${t('models.downloading')} · ${(progress * 100).round()}%',
+              color: AppColors.accentHi,
+              size: 10,
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    installed
+                        ? t('models.installed')
+                        : t('models.notInstalled'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: installed ? okColor : AppColors.textFaint,
+                    ),
+                  ),
+                ),
+                if (installed)
+                  OutlinedButton.icon(
+                    key: Key('model-delete-${spec.id}'),
+                    onPressed: () async {
+                      await ctrl.deleteNaraModel(spec.id);
+                      if (context.mounted) {
+                        showAppToast(context, ctrl.t('models.deleted'));
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 15),
+                    label: Text(t('models.delete')),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  )
+                else
+                  FilledButton.icon(
+                    key: Key('model-download-${spec.id}'),
+                    onPressed: () async {
+                      final ok = await ctrl.downloadNaraModel(spec.id);
+                      if (context.mounted) {
+                        showAppToast(
+                          context,
+                          ctrl.t(ok ? 'models.done' : 'models.failed'),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.download, size: 15),
+                    label: Text(t('models.download')),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

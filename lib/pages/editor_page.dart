@@ -76,7 +76,9 @@ class _EditorPageState extends State<EditorPage> {
   void _startNarration(AppController ctrl) {
     if (!ctrl.data.narrate) return;
     final p = ctrl.project;
-    final narration = p.selectedScene?.narrationPath;
+    final idx = p.activeSceneIndexAt(_globalT);
+    final scene = idx >= 0 ? p.scenes[idx] : p.selectedScene;
+    final narration = scene?.narrationPath;
     if (narration != null && narration.isNotEmpty) {
       unawaited(_safePlay(narration));
       return;
@@ -85,23 +87,15 @@ class _EditorPageState extends State<EditorPage> {
     if (audio != null && audio.isNotEmpty) unawaited(_safePlay(audio));
   }
 
+  /// Raw index of the scene on screen at [t]. While playing, disabled scenes
+  /// are skipped; otherwise the selected scene is shown.
   int _sceneIndexAt(Project p, double t) {
     if (p.scenes.isEmpty) return 0;
-    var acc = 0.0;
-    for (var i = 0; i < p.scenes.length; i++) {
-      if (t < acc + p.scenes[i].duration) return i;
-      acc += p.scenes[i].duration;
-    }
-    return p.scenes.length - 1;
+    final active = p.activeSceneIndexAt(t);
+    return active >= 0 ? active : 0;
   }
 
-  double _sceneStart(Project p, int index) {
-    var acc = 0.0;
-    for (var i = 0; i < index && i < p.scenes.length; i++) {
-      acc += p.scenes[i].duration;
-    }
-    return acc;
-  }
+  double _sceneStart(Project p, int index) => p.startOfScene(index);
 
   void _bindSceneController(Scene? scene) {
     if (scene == null) {
@@ -126,7 +120,11 @@ class _EditorPageState extends State<EditorPage> {
       return;
     }
     final total = ctrl.project.totalDuration;
-    if (ctrl.project.scenes.isEmpty || total <= 0) return;
+    if (ctrl.project.activeScenes.isEmpty || total <= 0) {
+      showAppToast(context, ctrl.t('toast.noCues'));
+      return;
+    }
+    if (ctrl.project.activeSceneIndexAt(_globalT) < 0) _globalT = 0;
     if (_globalT >= total - 0.05) _globalT = 0;
     setState(() => _playing = true);
     _startNarration(ctrl);
@@ -261,12 +259,57 @@ class _EditorPageState extends State<EditorPage> {
       showAppToast(context, ctrl.t('toast.noCaption'));
       return;
     }
+    if (_ttsEngine != 'browser') {
+      if (!ctrl.naraV1ModelReady) {
+        showAppToast(context, ctrl.t('toast.ttsNeedModel'));
+        return;
+      }
+      if (!ctrl.canSpeakLocally(scene.caption)) {
+        showAppToast(context, ctrl.t('toast.ttsEnglishOnly'));
+        return;
+      }
+    }
     unawaited(ctrl.runNarrationJob(
       scene,
       deviceVoice: _ttsEngine == 'browser',
       langCode: _ttsLang,
     ));
     if (mounted) showAppToast(context, ctrl.t('toast.ttsJobStarted'));
+  }
+
+  void _transcribe(AppController ctrl) {
+    final err = ctrl.validateTranscribe();
+    if (err == 'no-media') {
+      showAppToast(context, ctrl.t('toast.transcribeNeedVideo'));
+      return;
+    }
+    if (err == 'need-model') {
+      showAppToast(context, ctrl.t('toast.transcribeNeedModel'));
+      return;
+    }
+    unawaited(_runTranscribe(ctrl));
+    if (mounted) showAppToast(context, ctrl.t('toast.transcribeStarted'));
+  }
+
+  Future<void> _runTranscribe(AppController ctrl) async {
+    final outcome = await ctrl.runTranscribeJob();
+    if (!mounted) return;
+    switch (outcome) {
+      case 'ok':
+        showAppToast(context, ctrl.t('toast.transcribeDone'));
+        break;
+      case 'empty':
+        showAppToast(context, ctrl.t('toast.transcribeEmpty'));
+        break;
+      case 'no-media':
+        showAppToast(context, ctrl.t('toast.transcribeNeedVideo'));
+        break;
+      case 'need-model':
+        showAppToast(context, ctrl.t('toast.transcribeNeedModel'));
+        break;
+      default:
+        showAppToast(context, ctrl.t('toast.transcribeFailed'));
+    }
   }
 
   void _autoScene(AppController ctrl, String value) {
@@ -281,8 +324,8 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _render(AppController ctrl) async {
-    if (ctrl.project.scenes.isEmpty) {
-      showAppToast(context, ctrl.t('toast.noScenes'));
+    if (ctrl.project.activeScenes.isEmpty) {
+      showAppToast(context, ctrl.t('toast.renderNone'));
       return;
     }
     _pause();

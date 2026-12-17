@@ -76,6 +76,10 @@ Widget _liveBoxWidget(
 ) {
   final t = ctrl.t;
   final p = ctrl.project;
+  final activePos = scene == null || !scene.enabled
+      ? index
+      : p.activeScenes.indexWhere((s) => s.id == scene.id);
+  final stageIndex = (activePos < 0 ? index : activePos) + 1;
   return Panel(
     key: const Key('live-box'),
     padding: const EdgeInsets.all(12),
@@ -134,7 +138,9 @@ Widget _liveBoxWidget(
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                MonoLabel('${p.scenes.length} ${t('common.scenes')}'),
+                MonoLabel(
+                  '${p.activeScenes.length}/${p.scenes.length} ${t('common.scenes')}',
+                ),
                 const SizedBox(height: 2),
                 MonoLabel(formatSec(total), color: AppColors.textDim),
               ],
@@ -148,26 +154,64 @@ Widget _liveBoxWidget(
             if (v < -220) st._gotoScene(ctrl, index + 1);
             if (v > 220) st._gotoScene(ctrl, index - 1);
           },
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF050608),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.lineSoft),
-            ),
-            padding: const EdgeInsets.all(4),
-            child: SceneStage(
-              scene: scene,
-              style: ctrl.style,
-              imageStyle: ctrl.imageStyle,
-              localT: localT,
-              sceneIndex: index + 1,
-              sceneCount: p.scenes.length,
-              subtitleText: currentCue?.text,
-              image: st._image,
-              aspectRatio: aspect,
-            ),
+          child: Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF050608),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.lineSoft),
+                ),
+                padding: const EdgeInsets.all(4),
+                child: SceneStage(
+                  scene: scene,
+                  style: ctrl.style,
+                  imageStyle: ctrl.imageStyle,
+                  localT: localT,
+                  sceneIndex: stageIndex,
+                  sceneCount: p.activeScenes.isEmpty
+                      ? p.scenes.length
+                      : p.activeScenes.length,
+                  subtitleText: currentCue?.text,
+                  image: st._image,
+                  aspectRatio: aspect,
+                ),
+              ),
+              if (scene != null && !scene.enabled)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    key: const Key('live-box-off'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC050608),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFF8A70)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.visibility_off_outlined,
+                            size: 13, color: Color(0xFFFFB4A1)),
+                        const SizedBox(width: 5),
+                        MonoLabel(t('editor.sceneOff'),
+                            color: const Color(0xFFFFB4A1), size: 10),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
+        if (p.scenes.isEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            t('editor.noScenes'),
+            style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
+          ),
+        ],
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -221,127 +265,6 @@ Widget _liveBoxWidget(
         ),
         _jobStripWidget(ctrl),
         _mediaChipsWidget(ctrl, scene),
-        if (ctrl.touch) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: p.scenes.isEmpty
-                      ? null
-                      : () => st._gotoScene(ctrl, index - 1),
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Prev'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: p.scenes.isEmpty
-                      ? null
-                      : () => st._gotoScene(ctrl, index + 1),
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('Next'),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: MonoLabel(t('editor.timeline'))),
-            MonoLabel('${formatSec(total)} ${t('common.total')}'),
-          ],
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 66,
-          child: p.scenes.isEmpty
-              ? Center(
-                  child: Text(t('editor.noScenes'),
-                      style: const TextStyle(color: AppColors.textFaint)),
-                )
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: p.scenes.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 6),
-                  itemBuilder: (context, i) {
-                    final s = p.scenes[i];
-                    final look = lookFor(s.look);
-                    final active = i == index;
-                    final fraction = active
-                        ? (localT / (s.duration <= 0 ? 1 : s.duration))
-                            .clamp(0.0, 1.0)
-                        : 0.0;
-                    return GestureDetector(
-                      onTap: () => st._selectScene(ctrl, s.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 150,
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color:
-                                active ? AppColors.accent : AppColors.lineSoft,
-                            width: active ? 1.4 : 1,
-                          ),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [look.bg1, look.bg2],
-                          ),
-                        ),
-                        child: Stack(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                MonoLabel('${i + 1}',
-                                    color: look.accent, size: 9.5),
-                                const SizedBox(height: 2),
-                                Expanded(
-                                  child: Text(
-                                    s.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Fraunces',
-                                      fontFamilyFallback: const [
-                                        'NotoSansMyanmar'
-                                      ],
-                                      fontSize: 12.5,
-                                      color: look.text,
-                                    ),
-                                  ),
-                                ),
-                                MonoLabel('${s.duration.toStringAsFixed(0)}s',
-                                    color: look.text.withOpacity(0.7), size: 9),
-                              ],
-                            ),
-                            if (fraction > 0)
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(99),
-                                  child: LinearProgressIndicator(
-                                    value: fraction,
-                                    minHeight: 2.5,
-                                    backgroundColor: Colors.transparent,
-                                    color: look.accent,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
       ],
     ),
   );

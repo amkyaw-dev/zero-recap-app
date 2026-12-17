@@ -6,14 +6,12 @@ class _DockSpec {
   final String label;
   final VoidCallback onTap;
   final bool accent;
-  final bool danger;
   const _DockSpec(
     this.key,
     this.icon,
     this.label,
     this.onTap, {
     this.accent = false,
-    this.danger = false,
   });
 }
 
@@ -41,12 +39,6 @@ Widget _editorDock(_EditorPageState st, AppController ctrl) {
       st.bump();
       showAppToast(st.context, t('toast.sceneDuplicated'));
     }),
-    _DockSpec('dock-delete', Icons.delete_outline, t('common.delete'), () {
-      ctrl.deleteScene(scene?.id);
-      st._bindSceneController(ctrl.project.selectedScene);
-      st.bump(() => st._globalT = 0);
-      showAppToast(st.context, t('toast.sceneRemoved'));
-    }, danger: true),
     _DockSpec(
       'dock-generate',
       ctrl.speaking ? Icons.stop : Icons.graphic_eq,
@@ -88,12 +80,8 @@ class _DockItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = spec.accent
-        ? AppColors.accentInk
-        : (spec.danger ? const Color(0xFFFF8A70) : AppColors.text);
-    final labelColor = spec.accent
-        ? AppColors.accentHi
-        : (spec.danger ? const Color(0xFFFFB4A1) : AppColors.textDim);
+    final iconColor = spec.accent ? AppColors.accentInk : AppColors.text;
+    final labelColor = spec.accent ? AppColors.accentHi : AppColors.textDim;
     return InkWell(
       key: Key(spec.key),
       onTap: spec.onTap,
@@ -110,9 +98,11 @@ class _DockItem extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  color: spec.accent ? AppColors.accent : const Color(0xFF171B22),
+                  color:
+                      spec.accent ? AppColors.accent : const Color(0xFF171B22),
                   border: Border.all(
-                    color: spec.accent ? Colors.transparent : AppColors.lineSoft,
+                    color:
+                        spec.accent ? Colors.transparent : AppColors.lineSoft,
                   ),
                   boxShadow: spec.accent
                       ? [

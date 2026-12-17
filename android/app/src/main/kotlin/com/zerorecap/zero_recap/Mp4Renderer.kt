@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -172,6 +173,134 @@ object Mp4Renderer {
         return outFile
     }
 
+    @Suppress("DEPRECATION")
+    private fun drawHtmlFrame(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        html: Map<*, *>,
+        transition: String,
+        localT: Double
+    ) {
+        val bg1 = numberColor(html["bg1"], 0xFF050608.toInt())
+        val bg2 = numberColor(html["bg2"], bg1)
+        val tagText = (html["tag"] as? String)?.trim().orEmpty()
+        val titleText = (html["title"] as? String)?.trim().orEmpty()
+        val bodyText = (html["body"] as? String)?.trim().orEmpty()
+        val titleColor = numberColor(html["titleColor"], 0xFFF4ECDD.toInt())
+        val bodyColor = numberColor(html["bodyColor"], 0xFFC9C2B4.toInt())
+        val tagColor = numberColor(html["tagColor"], 0xFFFF7A57.toInt())
+        val titleVw = (html["titleVw"] as? Number)?.toDouble() ?: 7.5
+        val bodyVw = (html["bodyVw"] as? Number)?.toDouble() ?: 2.0
+        val tagVw = (html["tagVw"] as? Number)?.toDouble() ?: 1.3
+        val tagSpacing = (html["tagSpacingEm"] as? Number)?.toDouble() ?: 0.35
+        val family = (html["family"] as? String) ?: "serif"
+        val italic = html["italicTitle"] as? Boolean ?: false
+        val align = if ((html["align"] as? String) == "left") {
+            Layout.Alignment.ALIGN_NORMAL
+        } else {
+            Layout.Alignment.ALIGN_CENTER
+        }
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        if (bg1 == bg2) {
+            paint.color = bg1
+        } else {
+            paint.shader = LinearGradient(
+                0f, 0f, width.toFloat(), height.toFloat(),
+                bg1, bg2, Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+
+        val baseTf = when (family) {
+            "mono" -> Typeface.MONOSPACE
+            "sans" -> Typeface.SANS_SERIF
+            else -> Typeface.SERIF
+        }
+        val titleTf = Typeface.create(baseTf, if (italic) Typeface.ITALIC else Typeface.NORMAL)
+
+        val contentWidth = (width * 0.84f).toInt().coerceAtLeast(1)
+        val left = (width - contentWidth) / 2f
+        val tagSize = (width * tagVw / 100.0).toFloat().coerceAtLeast(height * 0.012f)
+        val titleSize = (width * titleVw / 100.0).toFloat()
+            .coerceIn(height * 0.04f, height * 0.30f)
+        val bodySize = (width * bodyVw / 100.0).toFloat()
+            .coerceIn(height * 0.018f, height * 0.10f)
+
+        val tagPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = tagColor
+            textSize = tagSize
+            typeface = Typeface.MONOSPACE
+            letterSpacing = tagSpacing.toFloat().coerceIn(0f, 1.5f)
+        }
+        val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = titleColor
+            textSize = titleSize
+            typeface = titleTf
+        }
+        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bodyColor
+            textSize = bodySize
+            typeface = baseTf
+        }
+
+        val layouts = ArrayList<StaticLayout>()
+        if (tagText.isNotEmpty()) {
+            layouts.add(
+                StaticLayout(
+                    tagText.uppercase(), tagPaint, contentWidth, align, 1.1f, 0f, false
+                )
+            )
+        }
+        if (titleText.isNotEmpty()) {
+            layouts.add(
+                StaticLayout(titleText, titlePaint, contentWidth, align, 1.08f, 0f, false)
+            )
+        }
+        if (bodyText.isNotEmpty()) {
+            layouts.add(
+                StaticLayout(bodyText, bodyPaint, contentWidth, align, 1.25f, 0f, false)
+            )
+        }
+        val gapTag = height * 0.025f
+        val gapBody = height * 0.035f
+        var totalH = 0f
+        for (i in layouts.indices) {
+            if (i > 0) totalH += if (i == layouts.size - 1) gapBody else gapTag
+            totalH += layouts[i].height
+        }
+
+        val tt = (localT / 0.65).coerceIn(0.0, 1.0).toFloat()
+        val eased = 1 - (1 - tt) * (1 - tt)
+
+        canvas.save()
+        when (transition) {
+            "zoom" -> {
+                val s = 1f + (1 - eased) * 0.08f
+                canvas.scale(s, s, width / 2f, height / 2f)
+            }
+            "slide", "push" -> canvas.translate((1 - eased) * width * 0.35f, 0f)
+            "rise" -> canvas.translate(0f, (1 - eased) * height * 0.2f)
+        }
+        var y = (height - totalH) / 2f
+        for (i in layouts.indices) {
+            if (i > 0) y += if (i == layouts.size - 1) gapBody else gapTag
+            canvas.save()
+            canvas.translate(left, y)
+            layouts[i].draw(canvas)
+            canvas.restore()
+            y += layouts[i].height
+        }
+        canvas.restore()
+
+        if (transition == "fade" && tt < 1f) {
+            paint.color = Color.argb(((1 - tt) * 160).toInt(), 0, 0, 0)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
+    }
+
     private fun even(value: Int): Int = if (value % 2 == 0) value else value + 1
 
     private fun pickColorFormat(formats: IntArray): Int {
@@ -261,6 +390,18 @@ object Mp4Renderer {
         globalT: Double,
         imageCache: MutableMap<String, Bitmap?>
     ) {
+        val html = scene["html"] as? Map<*, *>
+        if (html != null) {
+            drawHtmlFrame(
+                canvas,
+                width,
+                height,
+                html,
+                (scene["transition"] as? String) ?: "cut",
+                localT
+            )
+            return
+        }
         val bg1 = numberColor(scene["bg1"], 0xFF1A0C0A.toInt())
         val bg2 = numberColor(scene["bg2"], 0xFF3B1208.toInt())
         val accent = numberColor(scene["accent"], 0xFFFF5C35.toInt())

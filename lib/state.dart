@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'i18n.dart' as i18n;
 import 'models.dart';
 import 'services/gemini_service.dart';
+import 'services/nara_models.dart';
+import 'services/nara_onnx.dart';
 import 'services/native_bridge.dart';
 import 'services/tts_service.dart';
 
@@ -17,7 +19,7 @@ class BgJob {
   BgJob({required this.id, required this.kind, required this.label});
 
   final String id;
-  final String kind; // tts | scene
+  final String kind; // tts | scene | subs
   final String label;
   String status = 'running'; // running | done | error
   double progress = 0;
@@ -37,6 +39,9 @@ class AppController extends ChangeNotifier {
   bool touch = false;
 
   final TtsService tts = TtsService();
+  final NaraModels naraModels = NaraModels();
+  final Map<String, double> modelProgress = {};
+  final Set<String> modelDownloading = {};
   final List<BgJob> jobs = [];
   List<TtsVoice> voices = [];
   String ttsVoiceName = '';
@@ -86,8 +91,74 @@ class AppController extends ChangeNotifier {
         data = AppData();
       }
     }
+    if (_isDemoProject(data.project)) data.project = Project.empty();
     ttsStatus = t('common.ready');
     loaded = true;
+    notifyListeners();
+    // Discover downloaded ONNX bundles without blocking app startup.
+    naraModels.refresh().then((_) {
+      if (_disposed) return;
+      notifyListeners();
+    }).catchError((_) {});
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  bool get naraSarModelReady => naraModels.isInstalled(NaraModels.whisperId);
+  bool get naraV1ModelReady => naraModels.isInstalled(data.naraVoiceId);
+  List<NaraModelSpec> get naraV1Voices => NaraModels.piperCatalog;
+  String get naraVoiceId => data.naraVoiceId;
+
+  void setNaraVoice(String id) {
+    final spec = NaraModels.specFor(id);
+    if (spec == null || spec.engine != 'tts') return;
+    if (data.naraVoiceId == id) return;
+    data.naraVoiceId = id;
+    _changed();
+  }
+
+  Future<void> refreshNaraModels() async {
+    try {
+      await naraModels.refresh().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Downloads a Nara ONNX bundle (Whisper for Nara sar, Piper for Nara v1)
+  /// and reports progress through [modelProgress] while it runs.
+  Future<bool> downloadNaraModel(String id) async {
+    final spec = NaraModels.specFor(id);
+    if (spec == null || modelDownloading.contains(id)) return false;
+    modelDownloading.add(id);
+    modelProgress[id] = 0;
+    notifyListeners();
+    var ok = false;
+    try {
+      await naraModels.download(spec, onProgress: (p) {
+        modelProgress[id] = p;
+        notifyListeners();
+      });
+      ok = naraModels.isInstalled(id);
+    } catch (_) {
+      ok = false;
+    } finally {
+      modelDownloading.remove(id);
+      modelProgress.remove(id);
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<void> deleteNaraModel(String id) async {
+    try {
+      await naraModels.delete(id);
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -112,8 +183,6 @@ class AppController extends ChangeNotifier {
 
   void setLang(String value) {
     data.lang = value == 'my' ? 'my' : 'en';
-    if (_isDemoProject(project))
-      data.project = Project.demo(myanmar: isMyanmar);
     _changed();
   }
 
@@ -183,8 +252,12 @@ class AppController extends ChangeNotifier {
       look: source.look,
       videoPath: source.videoPath,
       videoName: source.videoName,
+      videoFramePath: source.videoFramePath,
       imagePath: source.imagePath,
       imageName: source.imageName,
+      narrationPath: source.narrationPath,
+      narrationName: source.narrationName,
+      enabled: source.enabled,
     );
     final idx = project.scenes.indexWhere((s) => s.id == source.id);
     project.scenes.insert(idx < 0 ? project.scenes.length : idx + 1, copy);
@@ -298,8 +371,23 @@ class AppController extends ChangeNotifier {
         imageName: null,
         narrationPath: s.narrationPath,
         narrationName: s.narrationName,
+        enabled: s.enabled,
       );
     });
+  }
+
+  void setSceneEnabled(String id, bool value) {
+    updateScene(id, (s) => s.copyWith(enabled: value));
+  }
+
+  /// Flips the scene's on/off switch. Returns the new state, or null when the
+  /// scene no longer exists.
+  bool? toggleSceneEnabled([String? id]) {
+    final scene = sceneById(id ?? project.selectedId) ?? project.selectedScene;
+    if (scene == null) return null;
+    final next = !scene.enabled;
+    setSceneEnabled(scene.id, next);
+    return next;
   }
 
   void setSceneImage(String sceneId, String path, String name) {
@@ -377,9 +465,9 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Nara v1" narration: generates a voice track for [scene] in the
-  /// background so the user can keep navigating. Uses Gemini TTS when a key is
-  /// saved, otherwise falls back to the device voice.
+  /// "Nara v1" narration: speaks [scene]'s caption with the on-device Piper
+  /// ONNX model when [deviceVoice] is false, or with the device TTS voice
+  /// when it is true. Gemini is never used here.
   Future<void> runNarrationJob(
     Scene scene, {
     bool deviceVoice = false,
@@ -388,26 +476,34 @@ class AppController extends ChangeNotifier {
     final text = scene.caption.trim();
     if (text.isEmpty) return;
     final jobId = _startJob('tts', t('job.tts'));
-    _updateJob(jobId, progress: 0.15, message: t('job.thinking'));
+    _updateJob(jobId, progress: 0.1, message: t('job.thinking'));
     try {
-      String wavPath = '';
-      if (!deviceVoice && data.geminiKey.trim().isNotEmpty) {
-        final result = await GeminiService.tts(
-          apiKey: data.geminiKey,
-          speaker: data.ttsSpeaker,
+      if (!deviceVoice) {
+        PiperPaths? piper;
+        try {
+          piper = await naraModels.piperPaths(data.naraVoiceId);
+        } catch (_) {
+          piper = null;
+        }
+        if (piper == null || !NaraOnnx.canSpeakLocally(text)) {
+          _updateJob(jobId, status: 'error', message: t('models.notInstalled'));
+          return;
+        }
+        _updateJob(jobId, progress: 0.35, message: t('job.speaking'));
+        final wav = await NaraOnnx.synthesizeToWav(
           text: text,
+          paths: piper,
+          speed: 0.92,
+          onProgress: (p) => _updateJob(jobId, progress: 0.35 + p * 0.55),
         );
-        _updateJob(jobId, progress: 0.8);
-        wavPath = await _writeTemp(
-          'zero-recap-narr-${scene.id}-${DateTime.now().millisecondsSinceEpoch}.wav',
-          result.wavBytes,
-        );
-      }
-      if (wavPath.isNotEmpty) {
+        if (wav == null || wav.isEmpty) {
+          _updateJob(jobId, status: 'error', message: t('job.failed'));
+          return;
+        }
         updateScene(
           scene.id,
           (s) => s.copyWith(
-            narrationPath: wavPath,
+            narrationPath: wav,
             narrationName: '${s.title} - Nara v1.wav',
           ),
         );
@@ -466,6 +562,106 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  // ------------------------------------------------------- Nara sar: SRT
+
+  /// File whose speech Nara sar transcribes: the selected scene's movie clip,
+  /// or the project audio track when there is no movie.
+  String? transcribeSource() {
+    final video = project.selectedScene?.videoPath;
+    if (video != null && video.isNotEmpty && File(video).existsSync()) {
+      return video;
+    }
+    final audio = project.audioPath;
+    if (audio != null && audio.isNotEmpty && File(audio).existsSync()) {
+      return audio;
+    }
+    return null;
+  }
+
+  String? validateTranscribe() {
+    if (transcribeSource() == null) return 'no-media';
+    if (!naraSarModelReady) return 'need-model';
+    return null;
+  }
+
+  /// "Nara sar" transcription: pulls the audio out of the movie and writes
+  /// SRT cues into the project subtitles. Runs fully on the phone with the
+  /// downloaded Whisper ONNX model (Gemini is a separate path and never
+  /// substitutes for the Nara model).
+  Future<String> runTranscribeJob() async {
+    final source = transcribeSource();
+    if (source == null) return 'no-media';
+    WhisperPaths? localPaths;
+    try {
+      localPaths = await naraModels.whisperPaths();
+    } catch (_) {
+      localPaths = null;
+    }
+    if (localPaths == null) return 'need-model';
+    final jobId = _startJob('subs', t('job.transcribe'));
+    _updateJob(jobId, progress: 0.05, message: t('job.extracting'));
+    try {
+      String? raw;
+      _updateJob(jobId, progress: 0.08, message: t('job.decoding'));
+      try {
+        final pcm = await NativeBridge.decodePcm16k(source);
+        final pcmPath = pcm?['path'] as String?;
+        if (pcmPath != null && pcmPath.isNotEmpty) {
+          _updateJob(jobId, progress: 0.15, message: t('job.transcribing'));
+          raw = await NaraOnnx.transcribePcm(
+            pcmPath: pcmPath,
+            paths: localPaths,
+            lang: lang,
+            onProgress: (p) => _updateJob(jobId, progress: 0.15 + p * 0.8),
+          );
+        }
+      } catch (_) {
+        raw = null;
+      }
+      if (raw == null) {
+        _updateJob(jobId, status: 'error', message: t('job.failed'));
+        return 'failed';
+      }
+      final cues = parseSrt(raw);
+      if (cues.isEmpty) {
+        _updateJob(jobId, status: 'error', message: t('job.noSpeech'));
+        return 'empty';
+      }
+      _updateJob(jobId, progress: 0.95);
+      project.subtitles = cues;
+      data.ttsDraftSrt = cuesToSrt(cues);
+      ttsSrt = data.ttsDraftSrt;
+      ttsSrtInit = true;
+      _updateJob(jobId,
+          progress: 1, status: 'done', message: t('job.transcribeDone'));
+      _changed();
+      return 'ok';
+    } catch (_) {
+      _updateJob(jobId, status: 'error', message: t('job.failed'));
+      return 'failed';
+    }
+  }
+
+  /// Attaches the TTS Studio result (captions from the SRT script + the Nara v1
+  /// narration WAV when one was generated) to the selected Studio scene.
+  void attachTtsToSelectedScene(String srtText) {
+    final scene = project.selectedScene;
+    if (scene == null) return;
+    final cues = parseSubtitleText(srtText);
+    final text =
+        cues.map((c) => c.text.trim()).where((e) => e.isNotEmpty).join(' ');
+    final audio = ttsAudioPath;
+    final hasAudio = audio != null && audio.isNotEmpty;
+    updateScene(
+      scene.id,
+      (s) => s.copyWith(
+        caption: text.isEmpty ? s.caption : text,
+        narrationPath: hasAudio ? audio : s.narrationPath,
+        narrationName: hasAudio ? 'Nara v1 narration.wav' : s.narrationName,
+      ),
+    );
+  }
+
   // ------------------------------------------------------------------- render
 
   Map<String, dynamic> buildRenderArgs() {
@@ -474,7 +670,7 @@ class AppController extends ChangeNotifier {
       'width': res.width,
       'height': res.height,
       'fps': project.fps,
-      'scenes': project.scenes.map((s) {
+      'scenes': project.activeScenes.map((s) {
         final look = lookFor(s.look);
         return {
           'title': s.title,
@@ -502,7 +698,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<String?> renderProject({void Function(double)? onProgress}) async {
-    if (project.scenes.isEmpty) return null;
+    if (project.activeScenes.isEmpty) return null;
     final video = await NativeBridge.renderVideo(buildRenderArgs(),
         onProgress: onProgress);
     if (video == null || project.audioPath == null) return video;
@@ -533,15 +729,13 @@ class AppController extends ChangeNotifier {
     );
   }
 
-  Future<String?> renderHtmlScene({
-    required String title,
-    required String caption,
+  Future<String?> renderHtmlCard({
+    required HtmlCard card,
     required double duration,
     required int width,
     required int height,
     required int fps,
-    required int bgColor,
-    required int accentColor,
+    required String motion,
     void Function(double)? onProgress,
   }) async {
     return NativeBridge.renderVideo({
@@ -550,25 +744,26 @@ class AppController extends ChangeNotifier {
       'fps': fps,
       'scenes': [
         {
-          'title': title,
-          'caption': caption,
+          'title': card.title,
+          'caption': card.body,
           'duration': duration,
-          'bg1': bgColor,
-          'bg2': bgColor,
-          'accent': accentColor,
-          'text': 0xFFF4ECDD,
-          'transition': 'fade',
+          'bg1': card.bg1,
+          'bg2': card.bg2,
+          'accent': card.tagColor,
+          'text': card.titleColor,
+          'transition': motion == 'none' ? 'cut' : motion,
+          'html': card.toJson(),
         }
       ],
       'cues': [],
       'style': {
-        'overlay': 0.2,
+        'overlay': 0.0,
         'titleSize': 56,
         'subtitleSize': 24,
-        'background': 0xFF050608,
-        'backgroundOpacity': 0.55,
-        'borderWidth': 1,
-        'shadow': 0.5,
+        'background': card.bg1,
+        'backgroundOpacity': 0.0,
+        'borderWidth': 0,
+        'shadow': 0.0,
       },
     }, onProgress: onProgress);
   }
@@ -746,11 +941,24 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Speaks [text] with the downloaded Nara v1 Piper ONNX model.
+  bool canSpeakLocally(String text) => NaraOnnx.canSpeakLocally(text);
+
+  /// Nara v1 (on-device ONNX): generates a narration WAV from the SRT script.
+  /// Never uses Gemini; Gemini TTS lives in [generateTtsAudioGemini].
   Future<String> generateTtsAudio() async {
     final cues = parseSubtitleText(ttsSrt);
     if (cues.isEmpty) return 'no-cues';
-    if (data.geminiKey.trim().isEmpty) return 'need-key';
-    final jobId = _startJob('tts', t('job.tts'));
+    final text = cues.map((c) => c.text.trim()).join(' ').trim();
+    if (!NaraOnnx.canSpeakLocally(text)) return 'lang';
+    PiperPaths? piper;
+    try {
+      piper = await naraModels.piperPaths(data.naraVoiceId);
+    } catch (_) {
+      piper = null;
+    }
+    if (piper == null) return 'need-model';
+    final jobId = _startJob('tts', t('job.ttsAudio'));
     await tts.stop();
     ttsReading = false;
     _readToken += 1;
@@ -758,20 +966,71 @@ class AppController extends ChangeNotifier {
     ttsWaiting = true;
     ttsWaitLabel = t('tts.generatingAudio');
     ttsStatus = t('tts.generatingAudio');
-    _updateJob(jobId, progress: 0.2, message: t('job.thinking'));
+    _updateJob(jobId, progress: 0.15, message: t('job.speaking'));
     notifyListeners();
     try {
-      final text = cues.map((c) => c.text).join(' ');
+      final wavPath = await NaraOnnx.synthesizeToWav(
+        text: text,
+        paths: piper,
+        speed: 0.92,
+        onProgress: (p) => _updateJob(jobId, progress: 0.15 + p * 0.8),
+      );
+      if (wavPath == null || wavPath.isEmpty) {
+        ttsStatus = t('toast.ttsFailed');
+        _updateJob(jobId, status: 'error', message: t('job.failed'));
+        return 'failed';
+      }
+      final file = File(wavPath);
+      ttsAudioBytes =
+          await file.exists() ? await file.readAsBytes() : Uint8List(0);
+      ttsAudioPath = wavPath;
+      addTtsHistory(cues, cuesToSrt(cues));
+      ttsStatus = t('tts.done');
+      _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
+      return 'ok';
+    } catch (_) {
+      ttsStatus = t('toast.ttsFailed');
+      _updateJob(jobId, status: 'error', message: t('job.failed'));
+      return 'failed';
+    } finally {
+      ttsGenerating = false;
+      ttsWaiting = false;
+      notifyListeners();
+    }
+  }
+
+  /// Gemini TTS: separate path from the Nara v1 ONNX model. Requires a saved
+  /// Gemini API key and sends the script text to Google.
+  Future<String> generateTtsAudioGemini() async {
+    final cues = parseSubtitleText(ttsSrt);
+    if (cues.isEmpty) return 'no-cues';
+    if (data.geminiKey.trim().isEmpty) return 'need-key';
+    final text = cues.map((c) => c.text.trim()).join(' ').trim();
+    if (text.isEmpty) return 'no-cues';
+    final jobId = _startJob('tts', t('job.ttsAudio'));
+    await tts.stop();
+    ttsReading = false;
+    _readToken += 1;
+    ttsGenerating = true;
+    ttsWaiting = true;
+    ttsWaitLabel = t('tts.generatingAudio');
+    ttsStatus = t('tts.generatingAudio');
+    _updateJob(jobId, progress: 0.15, message: t('job.thinking'));
+    notifyListeners();
+    try {
       final result = await GeminiService.tts(
         apiKey: data.geminiKey,
         speaker: data.ttsSpeaker,
         text: text,
       );
       _updateJob(jobId, progress: 0.85);
-      ttsAudioBytes = result.wavBytes;
-      ttsAudioPath = await _writeTemp(
-          'zero-recap-tts-${DateTime.now().millisecondsSinceEpoch}.wav',
-          result.wavBytes);
+      final wavBytes = result.wavBytes;
+      ttsAudioBytes = wavBytes;
+      final wavPath = await _writeTemp(
+        'zero-recap-tts-${DateTime.now().millisecondsSinceEpoch}.wav',
+        wavBytes,
+      );
+      ttsAudioPath = wavPath;
       addTtsHistory(cues, cuesToSrt(cues));
       ttsStatus = t('tts.done');
       _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
@@ -840,8 +1099,9 @@ class AppController extends ChangeNotifier {
     return GeminiService.testKey(data.geminiKey, data.geminiModel);
   }
 
+  /// Starts a fresh empty project (no demo scenes).
   void resetProject() {
-    data.project = Project.demo(myanmar: isMyanmar);
+    data.project = Project.empty();
     ttsSrt = '';
     data.ttsDraftSrt = '';
     ttsSrtInit = false;

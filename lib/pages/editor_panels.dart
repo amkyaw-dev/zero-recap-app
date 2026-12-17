@@ -86,150 +86,232 @@ Widget _stdPanels(_EditorPageState st, AppController ctrl, Scene? scene) {
 Widget _scenesPanel(_EditorPageState st, AppController ctrl) {
   final t = ctrl.t;
   final p = ctrl.project;
-  return Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  return _Collapsible(
+    key: const Key('scenes-dropdown'),
+    title: t('editor.scenesTimeline'),
+    trailing: Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _panelTitleWidget(
-          t('common.scenes'),
-          trailing: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Pill('${p.scenes.length}'),
-              IconButton(
-                key: const Key('add-scene-btn'),
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.add, size: 18),
-                color: AppColors.text,
-                tooltip: t('editor.addScene'),
-                onPressed: () {
-                  ctrl.addScene();
-                  st._bindSceneController(ctrl.project.selectedScene);
-                  st.bump(() => st._globalT = 0);
-                },
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.video_library_outlined, size: 17),
-                color: AppColors.textDim,
-                tooltip: t('editor.importClips'),
-                onPressed: () => st._uploadMovie(ctrl),
-              ),
-            ],
-          ),
+        Pill('${p.activeScenes.length}/${p.scenes.length}'),
+        IconButton(
+          key: const Key('add-scene-btn'),
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.add, size: 18),
+          color: AppColors.text,
+          tooltip: t('editor.addScene'),
+          onPressed: () {
+            ctrl.addScene();
+            st._bindSceneController(ctrl.project.selectedScene);
+            st.bump(() => st._globalT = 0);
+          },
         ),
-        if (p.scenes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+      ],
+    ),
+    child: p.scenes.isEmpty
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Text(t('editor.noScenes'),
                 style: const TextStyle(color: AppColors.textFaint)),
           )
-        else
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 320),
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: p.scenes.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 7),
-              itemBuilder: (context, i) {
-                final s = p.scenes[i];
-                final look = lookFor(s.look);
-                final selected = s.id == p.selectedId;
-                return InkWell(
-                  key: Key('scene-tile-$i'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => st._selectScene(ctrl, s.id),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected ? AppColors.accent : AppColors.lineSoft,
-                      ),
-                      color: selected
-                          ? AppColors.accent.withOpacity(0.06)
-                          : const Color(0xFF0B0D11),
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < p.scenes.length; i++)
+                Padding(
+                  padding:
+                      EdgeInsets.only(bottom: i == p.scenes.length - 1 ? 0 : 7),
+                  child: _sceneRow(st, ctrl, i, p.scenes[i]),
+                ),
+            ],
+          ),
+  );
+}
+
+Widget _sceneRow(_EditorPageState st, AppController ctrl, int i, Scene s) {
+  final t = ctrl.t;
+  final p = ctrl.project;
+  final look = lookFor(s.look);
+  final selected = s.id == p.selectedId;
+  return InkWell(
+    key: Key('scene-tile-$i'),
+    borderRadius: BorderRadius.circular(12),
+    onTap: () => st._selectScene(ctrl, s.id),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? AppColors.accent : AppColors.lineSoft,
+        ),
+        color: selected
+            ? AppColors.accent.withOpacity(0.06)
+            : const Color(0xFF0B0D11),
+      ),
+      child: Opacity(
+        opacity: s.enabled ? 1 : 0.55,
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(9),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [look.bg1, look.bg2],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.title.isEmpty ? t('editor.newSceneTitle') : s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: s.enabled ? AppColors.text : AppColors.textFaint,
                     ),
+                  ),
+                  const SizedBox(height: 2),
+                  MonoLabel(
+                    s.enabled
+                        ? '${i + 1} · ${s.duration.toStringAsFixed(0)}s · ${t('editor.transition.${s.transition}')}'
+                        : '${i + 1} · ${t('editor.sceneOff')} · ${s.duration.toStringAsFixed(0)}s',
+                    size: 9.5,
+                    color: s.enabled ? null : const Color(0xFFFF8A70),
+                  ),
+                ],
+              ),
+            ),
+            Tooltip(
+              message: s.enabled
+                  ? t('editor.sceneOffHint')
+                  : t('editor.sceneOnHint'),
+              child: InkWell(
+                key: Key('scene-toggle-$i'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => ctrl.toggleSceneEnabled(s.id),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    s.enabled
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 18,
+                    color:
+                        s.enabled ? AppColors.textDim : const Color(0xFFFF8A70),
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              iconSize: 17,
+              icon: const Icon(Icons.keyboard_arrow_up),
+              color: AppColors.textDim,
+              onPressed: i == 0 ? null : () => ctrl.moveScene(-1, s.id),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              iconSize: 17,
+              icon: const Icon(Icons.keyboard_arrow_down),
+              color: AppColors.textDim,
+              onPressed: i == p.scenes.length - 1
+                  ? null
+                  : () => ctrl.moveScene(1, s.id),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              iconSize: 16,
+              icon: const Icon(Icons.close),
+              color: const Color(0xFFFF8A70),
+              onPressed: () {
+                ctrl.deleteScene(s.id);
+                st._bindSceneController(ctrl.project.selectedScene);
+                st.bump(() => st._globalT = 0);
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A panel whose body opens and closes from its header — used so the Studio
+/// main screen stays on the Movie Live Box and scene lists stay tucked away.
+class _Collapsible extends StatefulWidget {
+  final String title;
+  final Widget? trailing;
+  final Widget child;
+
+  const _Collapsible({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
+
+  @override
+  State<_Collapsible> createState() => _CollapsibleState();
+}
+
+class _CollapsibleState extends State<_Collapsible> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const Key('dropdown-header'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _open = !_open),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       children: [
-                        MonoLabel((i + 1).toString().padLeft(2, '0'),
-                            color: selected
-                                ? AppColors.accentHi
-                                : AppColors.textFaint),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 34,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            gradient:
-                                LinearGradient(colors: [look.bg1, look.bg2]),
-                            border: Border.all(color: AppColors.lineSoft),
-                          ),
+                        Icon(
+                          _open ? Icons.expand_less : Icons.expand_more,
+                          size: 21,
+                          color: AppColors.accentHi,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.title.isEmpty
-                                    ? t('editor.newSceneTitle')
-                                    : s.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 2),
-                              MonoLabel(
-                                '${s.duration.toStringAsFixed(0)}s · ${t('editor.transition.${s.transition}')}',
-                                size: 9.5,
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 16,
-                          icon: const Icon(Icons.arrow_upward),
-                          color: AppColors.textFaint,
-                          onPressed: () => ctrl.moveScene(-1, s.id),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 16,
-                          icon: const Icon(Icons.arrow_downward),
-                          color: AppColors.textFaint,
-                          onPressed: () => ctrl.moveScene(1, s.id),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 16,
-                          icon: const Icon(Icons.close),
-                          color: const Color(0xFFFF8A70),
-                          onPressed: () {
-                            ctrl.deleteScene(s.id);
-                            st._bindSceneController(ctrl.project.selectedScene);
-                            st.bump(() => st._globalT = 0);
-                          },
+                          child: MonoLabel(widget.title, color: AppColors.text),
                         ),
                       ],
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+              if (widget.trailing != null) widget.trailing!,
+            ],
           ),
-      ],
-    ),
-  );
+          if (_open)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: widget.child,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
@@ -245,8 +327,18 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
           t('editor.inspector'),
           trailing: scene == null
               ? null
-              : Pill(
-                  '${t('editor.sceneOf')} ${(sceneIndex + 1).toString().padLeft(2, '0')}'),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!scene.enabled) ...[
+                      Pill(t('editor.sceneOff'),
+                          color: const Color(0xFFFF8A70)),
+                      const SizedBox(width: 6),
+                    ],
+                    Pill(
+                        '${t('editor.sceneOf')} ${(sceneIndex + 1).toString().padLeft(2, '0')}'),
+                  ],
+                ),
         ),
         if (scene == null)
           Text(t('editor.noScene'),
@@ -399,24 +491,6 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                 icon: const Icon(Icons.text_fields, size: 15),
                 label: Text(t('editor.openTts')),
               ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  ctrl.duplicateScene(scene.id);
-                  st._bindSceneController(ctrl.project.selectedScene);
-                  st.bump();
-                },
-                icon: const Icon(Icons.copy, size: 14),
-                label: Text(t('common.duplicate')),
-              ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  ctrl.deleteScene(scene.id);
-                  st._bindSceneController(ctrl.project.selectedScene);
-                  st.bump(() => st._globalT = 0);
-                },
-                icon: const Icon(Icons.delete_outline, size: 15),
-                label: Text(t('common.delete')),
-              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -458,22 +532,28 @@ Widget _subtitlesPanel(_EditorPageState st, AppController ctrl) {
                   visualDensity: VisualDensity.compact,
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => st._uploadSubtitles(ctrl),
-                icon: const Icon(Icons.upload_file, size: 14),
-                label:
-                    Text(t('tts.upload'), style: const TextStyle(fontSize: 11)),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
             ],
           ),
         ),
         Text(t('editor.subtitlesHint'),
             style: const TextStyle(color: AppColors.textFaint, fontSize: 12)),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('editor-transcribe-btn'),
+            onPressed: () => st._transcribe(ctrl),
+            icon: const Icon(Icons.closed_caption_outlined, size: 16),
+            label: Text(t('editor.naraSarSrt')),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          ctrl.naraSarModelReady
+              ? t('editor.naraSarSrtHint')
+              : t('editor.naraSarSrtHintModel'),
+          style: const TextStyle(color: AppColors.textFaint, fontSize: 11.5),
+        ),
         const SizedBox(height: 10),
         if (p.subtitles.isEmpty)
           Padding(
@@ -644,14 +724,6 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 10),
-        FilledButton.icon(
-          key: const Key('editor-generate-btn'),
-          onPressed:
-              ctrl.speaking ? ctrl.stopSpeaking : () => st._generateVoice(ctrl),
-          icon: Icon(ctrl.speaking ? Icons.stop : Icons.graphic_eq, size: 17),
-          label: Text(ctrl.speaking ? t('common.stop') : t('editor.generate')),
         ),
         if (ctrl.activeJob?.kind == 'tts') ...[
           const SizedBox(height: 8),

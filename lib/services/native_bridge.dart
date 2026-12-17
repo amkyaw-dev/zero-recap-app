@@ -55,6 +55,38 @@ class NativeBridge {
     }
   }
 
+  /// Extracts the audio track of a movie clip into a standalone M4A with
+  /// MediaExtractor + MediaMuxer. Returns `{path, sizeBytes, mime}` or null
+  /// when the native side is unavailable (tests).
+  static Future<Map<String, dynamic>?> extractAudio(String videoPath) async {
+    try {
+      final res =
+          await _channel.invokeMethod<Map>('extractAudio', {'path': videoPath});
+      if (res == null) return null;
+      return Map<String, dynamic>.from(res);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? e.code);
+    }
+  }
+
+  /// Decodes the audio track of a media file to 16 kHz mono PCM16 with
+  /// MediaExtractor + MediaCodec, for the on-device Nara sar Whisper model.
+  /// Returns `{path, sampleRate}` or null when the native side is unavailable.
+  static Future<Map<String, dynamic>?> decodePcm16k(String sourcePath) async {
+    try {
+      final res =
+          await _channel.invokeMethod<Map>('pcm16k', {'path': sourcePath});
+      if (res == null) return null;
+      return Map<String, dynamic>.from(res);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? e.code);
+    }
+  }
+
   /// Muxes the narration audio track onto [videoPath] on-device (MediaMuxer;
   /// WAV PCM narration is transcoded to AAC first). Returns the output path.
   static Future<String?> muxAudio({

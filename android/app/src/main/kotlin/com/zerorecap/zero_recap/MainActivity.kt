@@ -102,6 +102,65 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "extractAudio" -> {
+                    val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                    val path = args["path"] as? String
+                    if (path.isNullOrEmpty()) {
+                        result.error("bad_args", "path is required", null)
+                    } else {
+                        executor.execute {
+                            try {
+                                val out = AudioExtractor.extract(applicationContext, path)
+                                Handler(Looper.getMainLooper()).post {
+                                    result.success(
+                                        mapOf(
+                                            "path" to out.absolutePath,
+                                            "sizeBytes" to out.length(),
+                                            "mime" to "audio/mp4"
+                                        )
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                Handler(Looper.getMainLooper()).post {
+                                    result.error(
+                                        "extract_failed",
+                                        e.message ?: "extract failed",
+                                        null
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                "pcm16k" -> {
+                    val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                    val path = args["path"] as? String
+                    if (path.isNullOrEmpty()) {
+                        result.error("bad_args", "path is required", null)
+                    } else {
+                        executor.execute {
+                            try {
+                                val out = AudioDecoder.decodePcm16k(applicationContext, path)
+                                Handler(Looper.getMainLooper()).post {
+                                    result.success(
+                                        mapOf(
+                                            "path" to out.absolutePath,
+                                            "sampleRate" to 16000
+                                        )
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                Handler(Looper.getMainLooper()).post {
+                                    result.error(
+                                        "decode_failed",
+                                        e.message ?: "decode failed",
+                                        null
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 "muxAudio" -> {
                     val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                     val videoPath = args["videoPath"] as? String

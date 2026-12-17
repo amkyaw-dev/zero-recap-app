@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +9,8 @@ import 'package:zero_recap/state.dart';
 
 void main() {
   test('SRT parsing and serialization round-trip', () {
-    const raw = '1\n00:00:00,500 --> 00:00:02,250\nFirst line\n\n2\n00:00:03,000 --> 00:00:05,000\nSecond line\nMore';
+    const raw =
+        '1\n00:00:00,500 --> 00:00:02,250\nFirst line\n\n2\n00:00:03,000 --> 00:00:05,000\nSecond line\nMore';
     final cues = parseSrt(raw);
     expect(cues.length, 2);
     expect(cues.first.start, closeTo(0.5, 0.001));
@@ -67,6 +70,7 @@ void main() {
 
   test('imported clip sets live-box frame, duration and render still', () {
     final ctrl = AppController(persist: false);
+    ctrl.addScene();
     final id = ctrl.project.scenes.first.id;
     ctrl.updateScene(
         id, (s) => s.copyWith(imagePath: '/old.png', imageName: 'old.png'));
@@ -100,24 +104,77 @@ void main() {
     expect(ctrl.project.autoScene, '2');
   });
 
-  test('demo project follows the app language', () {
-    expect(Project.demo().scenes.first.title, 'The city never sleeps');
-    final my = Project.demo(myanmar: true);
-    expect(my.scenes.length, 4);
-    expect(my.title, contains('Recap'));
+  test('project starts empty (no demo content) and resets empty', () {
     final ctrl = AppController(persist: false);
+    expect(ctrl.project.scenes, isEmpty);
     ctrl.setLang('my');
     ctrl.resetProject();
-    expect(ctrl.project.scenes.first.title, contains('မြို့'));
-    ctrl.setLang('en');
+    expect(ctrl.project.scenes, isEmpty);
+    ctrl.addScene();
+    expect(ctrl.project.scenes.length, 1);
     ctrl.resetProject();
-    expect(ctrl.project.scenes.first.title, 'The city never sleeps');
+    expect(ctrl.project.scenes, isEmpty);
+    expect(Project.fromJson(null).scenes, isEmpty);
+  });
+
+  test('scenes on/off skips disabled scenes in playback and render', () {
+    final ctrl = AppController(persist: false);
+    ctrl.addScene();
+    ctrl.addScene();
+    final scenes = ctrl.project.scenes;
+    expect(ctrl.project.activeScenes.length, 2);
+    ctrl.setSceneEnabled(scenes.first.id, false);
+    expect(ctrl.project.activeScenes.length, 1);
+    expect(ctrl.project.totalDuration, scenes[1].duration);
+    expect(ctrl.project.activeSceneIndexAt(0), 1);
+    final args = ctrl.buildRenderArgs();
+    expect((args['scenes'] as List).length, 1);
+    ctrl.setSceneEnabled(scenes[1].id, false);
+    expect(ctrl.project.activeScenes, isEmpty);
+    expect(ctrl.buildRenderArgs()['scenes'], isEmpty);
+  });
+
+  test('HTML card parser turns HTML and CSS into render config', () {
+    final card = parseHtmlCard(
+      '<div class="tag">HELLO</div><h1>Title</h1><p>Body text</p>',
+      'body { color: #f4ecdd; background: linear-gradient(#050608, #2c1747); }'
+          ' h1 { font-size: 6vw; color: #ff7a57; }',
+    );
+    expect(card.title, 'Title');
+    expect(card.body, 'Body text');
+    expect(card.tag, 'HELLO');
+    expect(card.titleVw, closeTo(6.0, 0.01));
+    expect(card.titleColor, 0xFFFF7A57);
+    expect(card.toJson()['title'], 'Title');
+  });
+
+  test('Nara models run separately from Gemini', () async {
+    final tmp = File(
+      '${Directory.systemTemp.path}/zero-recap-test-${DateTime.now().microsecondsSinceEpoch}.mp4',
+    );
+    await tmp.writeAsBytes([0, 1, 2, 3]);
+    final ctrl = AppController(persist: false);
+    ctrl.addScene();
+    final id = ctrl.project.scenes.first.id;
+    ctrl.updateScene(id, (s) => s.copyWith(videoPath: tmp.path));
+    ctrl.data.geminiKey = 'test-key';
+    expect(ctrl.validateTranscribe(), 'need-model');
+    expect(await ctrl.runTranscribeJob(), 'need-model');
+    expect(ctrl.project.subtitles, isEmpty);
+
+    ctrl.setTtsSrt('1\n00:00:00,000 --> 00:00:02,000\nHello world');
+    expect(await ctrl.generateTtsAudio(), 'need-model');
+    expect(ctrl.ttsAudioPath, isNull);
+    await tmp.delete();
   });
 
   test('project serialization keeps style and subtitles', () {
-    final p = Project.demo();
+    final p = Project.empty();
+    p.scenes.addAll(autoScenes(1));
+    p.selectedId = p.scenes.first.id;
     p.subtitles.add(Cue(start: 0, end: 2, text: 'Hello'));
-    p.style = p.style.copyWith(titleSize: 72, titleColor: const Color(0xFFFF5C35));
+    p.style =
+        p.style.copyWith(titleSize: 72, titleColor: const Color(0xFFFF5C35));
     final restored = Project.fromJson(p.toJson());
     expect(restored.scenes.length, p.scenes.length);
     expect(restored.subtitles.length, 1);
@@ -125,7 +182,8 @@ void main() {
     expect(restored.style.titleColor, const Color(0xFFFF5C35));
   });
 
-  testWidgets('shell renders pages, editor live box and social dock', (tester) async {
+  testWidgets('shell renders pages, editor live box and social dock',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1600, 2400);
     tester.view.devicePixelRatio = 2.0;
@@ -147,6 +205,22 @@ void main() {
     expect(find.byKey(const Key('dock-image')), findsOneWidget);
     expect(find.byKey(const Key('dock-subs')), findsOneWidget);
     expect(find.byKey(const Key('dock-generate')), findsOneWidget);
+
+    // Scenes + timeline live inside a collapsed dropdown on the Studio page.
+    expect(find.byKey(const Key('scenes-dropdown')), findsOneWidget);
+    expect(find.byKey(const Key('scene-tile-0')), findsNothing);
+    await tester.tap(find.byKey(const Key('add-scene-btn')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ctrl.project.scenes.length, 1);
+    await tester.tap(find.byKey(const Key('dropdown-header')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('scene-tile-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('scene-toggle-0')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ctrl.project.scenes.first.enabled, isFalse);
+    await tester.tap(find.byKey(const Key('scene-toggle-0')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ctrl.project.scenes.first.enabled, isTrue);
 
     final before = ctrl.project.scenes.length;
     await tester.tap(find.byKey(const Key('dock-duplicate')));

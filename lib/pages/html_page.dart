@@ -8,41 +8,6 @@ import '../services/file_service.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
-import '../widgets/scene_painter.dart';
-
-String _stripTags(String html) => html
-    .replaceAll(RegExp(r'<script[\s\S]*?</script>', caseSensitive: false), ' ')
-    .replaceAll(RegExp(r'<style[\s\S]*?</style>', caseSensitive: false), ' ')
-    .replaceAll(RegExp(r'<[^>]*>'), ' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
-
-String _extractTag(String html, String tag) {
-  final m = RegExp('<$tag[^>]*>([\\s\\S]*?)</$tag>', caseSensitive: false).firstMatch(html);
-  return m == null ? '' : _stripTags(m.group(1)!);
-}
-
-class HtmlDoc {
-  final String tag;
-  final String title;
-  final String body;
-  const HtmlDoc(this.tag, this.title, this.body);
-}
-
-HtmlDoc parseHtmlDoc(String html) {
-  final title = _extractTag(html, 'h1');
-  final body = _extractTag(html, 'p');
-  final tagMatch =
-      RegExp(r'''<div[^>]*class=["']?tag["']?[^>]*>([\s\S]*?)</div>''', caseSensitive: false)
-          .firstMatch(html);
-  final tag = tagMatch == null ? '' : _stripTags(tagMatch.group(1)!);
-  final all = _stripTags(html);
-  return HtmlDoc(
-    tag,
-    title.isEmpty ? (all.isEmpty ? 'ZERO RECAP' : all.split(' ').take(6).join(' ')) : title,
-    body.isEmpty ? '' : body,
-  );
-}
 
 const Map<String, List<String>> kHtmlTemplates = {
   'title': [
@@ -50,11 +15,11 @@ const Map<String, List<String>> kHtmlTemplates = {
     'body { display: flex; align-items: center; justify-content: center; color: #f4ecdd; font-family: Georgia, serif; }\n.frame { width: 78%; text-align: center; }\n.tag { font-family: monospace; font-size: 1.3vw; letter-spacing: 0.35em; color: #ff7a57; }\nh1 { font-size: 7.5vw; font-weight: 500; margin: 0.25em 0 0.2em; line-height: 1.05; }\np { font-size: 2vw; color: #c9c2b4; margin: 0; }'
   ],
   'quote': [
-    '<div class="frame">\n  <div class="tag">THE LINE</div>\n  <h1>“Every ending starts with a choice.”</h1>\n  <p>Zero Recap</p>\n</div>',
+    '<div class="frame">\n  <div class="tag">THE LINE</div>\n  <h1>\u201cEvery ending starts with a choice.\u201d</h1>\n  <p>Zero Recap</p>\n</div>',
     'body { display: flex; align-items: center; justify-content: center; color: #f4ecdd; font-family: Georgia, serif; }\n.frame { width: 80%; text-align: center; }\n.tag { font-family: monospace; font-size: 1.2vw; letter-spacing: 0.35em; color: #ff7a57; }\nh1 { font-size: 5.4vw; font-style: italic; font-weight: 500; margin: 0.3em 0; line-height: 1.2; }\np { font-size: 1.8vw; color: #c9c2b4; }'
   ],
   'stat': [
-    '<div class="frame">\n  <div class="tag">BY THE NUMBERS</div>\n  <h1>4 scenes · 23 seconds</h1>\n  <p>One night. One story.</p>\n</div>',
+    '<div class="frame">\n  <div class="tag">BY THE NUMBERS</div>\n  <h1>4 scenes \u00b7 23 seconds</h1>\n  <p>One night. One story.</p>\n</div>',
     'body { display: flex; align-items: center; justify-content: center; color: #f4ecdd; font-family: Georgia, serif; }\n.frame { width: 80%; text-align: center; }\n.tag { font-family: monospace; font-size: 1.2vw; letter-spacing: 0.35em; color: #ff7a57; }\nh1 { font-size: 6vw; font-weight: 500; margin: 0.25em 0; }\np { font-size: 2vw; color: #c9c2b4; }'
   ],
   'end': [
@@ -81,7 +46,8 @@ class HtmlPage extends StatefulWidget {
   State<HtmlPage> createState() => _HtmlPageState();
 }
 
-class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin {
+class _HtmlPageState extends State<HtmlPage>
+    with SingleTickerProviderStateMixin {
   late final TextEditingController _htmlController;
   late final TextEditingController _cssController;
   late final AnimationController _previewController;
@@ -90,6 +56,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
   String _resolution = '720p169';
   String _motion = 'zoom';
   Color _bg = kHtmlBgColors.first;
+  bool _bgCustom = false;
   bool _rendering = false;
   double _progress = 0;
   String? _output;
@@ -117,6 +84,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
     setState(() {
       _htmlController.text = kHtmlTemplates[key]![0];
       _cssController.text = kHtmlTemplates[key]![1];
+      _output = null;
     });
   }
 
@@ -126,12 +94,23 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
     final text = await FileService.readText(picked.path);
     if (text != null) {
       _htmlController.text = text;
-      setState(() {});
+      setState(() => _output = null);
     }
   }
 
+  HtmlCard _card() {
+    final card = parseHtmlCard(_htmlController.text, _cssController.text);
+    return _bgCustom
+        ? card.copyWith(bg1: _bg.toARGB32(), bg2: _bg.toARGB32())
+        : card;
+  }
+
   Future<void> _render(AppController ctrl) async {
-    final doc = parseHtmlDoc(_htmlController.text);
+    final card = _card();
+    if (card.title.isEmpty) {
+      showAppToast(context, ctrl.t('html.empty'));
+      return;
+    }
     final res = resolutionById(_resolution);
     setState(() {
       _rendering = true;
@@ -139,15 +118,13 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
       _output = null;
     });
     try {
-      final path = await ctrl.renderHtmlScene(
-        title: doc.title,
-        caption: doc.body,
+      final path = await ctrl.renderHtmlCard(
+        card: card,
         duration: _duration.toDouble(),
         width: res.width,
         height: res.height,
         fps: _fps,
-        bgColor: colorToInt(_bg),
-        accentColor: 0xFFFF5C35,
+        motion: _motion,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
         },
@@ -159,7 +136,9 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
       });
       showAppToast(
         context,
-        path == null ? ctrl.t('toast.renderUnsupported') : ctrl.t('toast.renderDone'),
+        path == null
+            ? ctrl.t('toast.renderUnsupported')
+            : ctrl.t('toast.renderDone'),
       );
     } catch (_) {
       if (!mounted) return;
@@ -188,27 +167,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final ctrl = AppScope.of(context);
     final t = ctrl.t;
-    final isMy = ctrl.isMyanmar;
-    final doc = parseHtmlDoc(_htmlController.text);
     final res = resolutionById(_resolution);
-    final previewScene = Scene(
-      id: 'html-preview',
-      title: doc.title,
-      caption: doc.body,
-      duration: _duration.toDouble(),
-      transition: _motion == 'zoom' ? 'zoom' : (_motion == 'fade' ? 'fade' : 'cut'),
-      look: 'Ember',
-    );
-    final previewStyle = SceneStyle(
-      titleFont: 'Fraunces',
-      subtitleFont: 'Instrument Sans',
-      titleSize: isMy ? 50 : 56,
-      subtitleSize: 25,
-      overlayOpacity: 0.3,
-      backgroundOpacity: 0.5,
-      background: _bg,
-      borderWidth: 1,
-    ).copyWith(background: _bg);
+    final card = _card();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
@@ -231,7 +191,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                   children: [
                     PanelHeader(
                       t('html.template'),
-                      trailing: Pill('${res.width} × ${res.height} · ${_fps}fps'),
+                      trailing:
+                          Pill('${res.width} × ${res.height} · ${_fps}fps'),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -256,7 +217,7 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                       trailing: TextButton.icon(
                         onPressed: _pickHtml,
                         icon: const Icon(Icons.upload_file, size: 15),
-                        label: Text(t('editor.upload').isEmpty ? 'Upload' : 'Upload .html'),
+                        label: const Text('Upload .html'),
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           foregroundColor: AppColors.accentHi,
@@ -274,7 +235,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           color: AppColors.text,
                         ),
                         onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(hintText: '<h1>Title</h1>'),
+                        decoration:
+                            const InputDecoration(hintText: '<h1>Title</h1>'),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -290,7 +252,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           height: 1.5,
                           color: AppColors.text,
                         ),
-                        decoration: const InputDecoration(hintText: 'body { color: #f4ecdd; }'),
+                        decoration: const InputDecoration(
+                            hintText: 'body { color: #f4ecdd; }'),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -308,10 +271,12 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                                         value: s,
                                         child: Text('$s s',
                                             style: const TextStyle(
-                                                fontFamily: 'PlexMono', fontSize: 12.5)),
+                                                fontFamily: 'PlexMono',
+                                                fontSize: 12.5)),
                                       ))
                                   .toList(),
-                              onChanged: (v) => setState(() => _duration = v ?? 6),
+                              onChanged: (v) =>
+                                  setState(() => _duration = v ?? 6),
                             ),
                           ),
                         ),
@@ -328,7 +293,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                                         value: f,
                                         child: Text('$f fps',
                                             style: const TextStyle(
-                                                fontFamily: 'PlexMono', fontSize: 12.5)),
+                                                fontFamily: 'PlexMono',
+                                                fontSize: 12.5)),
                                       ))
                                   .toList(),
                               onChanged: (v) => setState(() => _fps = v ?? 30),
@@ -349,10 +315,12 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                                         child: Text(r.label,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                                fontFamily: 'PlexMono', fontSize: 11.5)),
+                                                fontFamily: 'PlexMono',
+                                                fontSize: 11.5)),
                                       ))
                                   .toList(),
-                              onChanged: (v) => setState(() => _resolution = v ?? '720p169'),
+                              onChanged: (v) =>
+                                  setState(() => _resolution = v ?? '720p169'),
                             ),
                           ),
                         ),
@@ -371,13 +339,17 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                               dropdownColor: AppColors.panelHi,
                               items: [
                                 DropdownMenuItem(
-                                    value: 'zoom', child: Text(t('html.motion.zoom'))),
+                                    value: 'zoom',
+                                    child: Text(t('html.motion.zoom'))),
                                 DropdownMenuItem(
-                                    value: 'fade', child: Text(t('html.motion.fade'))),
+                                    value: 'fade',
+                                    child: Text(t('html.motion.fade'))),
                                 DropdownMenuItem(
-                                    value: 'none', child: Text(t('html.motion.none'))),
+                                    value: 'none',
+                                    child: Text(t('html.motion.none'))),
                               ],
-                              onChanged: (v) => setState(() => _motion = v ?? 'zoom'),
+                              onChanged: (v) =>
+                                  setState(() => _motion = v ?? 'zoom'),
                             ),
                           ),
                         ),
@@ -391,7 +363,10 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                               children: [
                                 for (final color in kHtmlBgColors)
                                   GestureDetector(
-                                    onTap: () => setState(() => _bg = color),
+                                    onTap: () => setState(() {
+                                      _bg = color;
+                                      _bgCustom = true;
+                                    }),
                                     child: Container(
                                       width: 28,
                                       height: 28,
@@ -399,10 +374,11 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                                         color: color,
                                         borderRadius: BorderRadius.circular(9),
                                         border: Border.all(
-                                          color: _bg == color
+                                          color: _bgCustom && _bg == color
                                               ? AppColors.accent
                                               : AppColors.line,
-                                          width: _bg == color ? 2 : 1,
+                                          width:
+                                              _bgCustom && _bg == color ? 2 : 1,
                                         ),
                                       ),
                                     ),
@@ -420,8 +396,11 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                           child: FilledButton.icon(
                             key: const Key('html-render-btn'),
                             onPressed: _rendering ? null : () => _render(ctrl),
-                            icon: const Icon(Icons.movie_creation_outlined, size: 17),
-                            label: Text(_rendering ? t('common.rendering') : t('html.render')),
+                            icon: const Icon(Icons.movie_creation_outlined,
+                                size: 17),
+                            label: Text(_rendering
+                                ? t('common.rendering')
+                                : t('html.render')),
                           ),
                         ),
                         if (_output != null) ...[
@@ -459,7 +438,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                     ],
                     const SizedBox(height: 8),
                     Text(t('html.hint'),
-                        style: const TextStyle(color: AppColors.textFaint, fontSize: 12)),
+                        style: const TextStyle(
+                            color: AppColors.textFaint, fontSize: 12)),
                   ],
                 ),
               ),
@@ -470,7 +450,8 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                   children: [
                     PanelHeader(
                       t('html.preview'),
-                      trailing: Pill('${res.width} × ${res.height} · ${_fps}fps'),
+                      trailing:
+                          Pill('${res.width} × ${res.height} · ${_fps}fps'),
                     ),
                     const SizedBox(height: 10),
                     AnimatedBuilder(
@@ -478,21 +459,40 @@ class _HtmlPageState extends State<HtmlPage> with SingleTickerProviderStateMixin
                       builder: (context, _) {
                         final localT =
                             _previewController.value * _duration.toDouble();
-                        return SceneStage(
-                          scene: previewScene,
-                          style: previewStyle,
-                          imageStyle: ImageStyle(opacity: 0.9),
-                          localT: localT,
-                          sceneIndex: 1,
-                          sceneCount: 1,
-                          showChrome: false,
+                        return AspectRatio(
                           aspectRatio: res.width / res.height,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(card.bg1),
+                                        Color(card.bg2),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                HtmlCardPreview(
+                                  card: card,
+                                  localT: localT,
+                                  motion: _motion,
+                                ),
+                              ],
+                            ),
+                          ),
                         );
                       },
                     ),
                     const SizedBox(height: 8),
                     Text(t('html.hint'),
-                        style: const TextStyle(color: AppColors.textFaint, fontSize: 12)),
+                        style: const TextStyle(
+                            color: AppColors.textFaint, fontSize: 12)),
                   ],
                 ),
               ),
