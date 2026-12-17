@@ -21,23 +21,31 @@ class _TtsPageState extends State<TtsPage> {
   late final TextEditingController _srtController;
   String _lastSrt = '';
   String _lastSpeaker = '';
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
   bool _playingAudio = false;
   bool _voicesLoaded = false;
+
+  AudioPlayer get _audio {
+    final existing = _player;
+    if (existing != null) return existing;
+    final player = AudioPlayer();
+    player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playingAudio = false);
+    });
+    _player = player;
+    return player;
+  }
 
   @override
   void initState() {
     super.initState();
     _srtController = TextEditingController();
-    _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _playingAudio = false);
-    });
   }
 
   @override
   void dispose() {
     _srtController.dispose();
-    _player.dispose();
+    _player?.dispose();
     super.dispose();
   }
 
@@ -85,12 +93,12 @@ class _TtsPageState extends State<TtsPage> {
     }
     try {
       if (_playingAudio) {
-        await _player.stop();
+        await _audio.stop();
         if (mounted) setState(() => _playingAudio = false);
         return;
       }
-      await _player.stop();
-      await _player.play(DeviceFileSource(ctrl.ttsAudioPath!));
+      await _audio.stop();
+      await _audio.play(DeviceFileSource(ctrl.ttsAudioPath!));
       if (mounted) setState(() => _playingAudio = true);
     } catch (_) {
       if (mounted) showAppToast(context, ctrl.t('toast.ttsFailed'));
@@ -131,7 +139,8 @@ class _TtsPageState extends State<TtsPage> {
       _lastSrt = srt;
       _srtController.text = srt;
     }
-    if (_lastSpeaker != ctrl.data.ttsSpeaker) _lastSpeaker = ctrl.data.ttsSpeaker;
+    if (_lastSpeaker != ctrl.data.ttsSpeaker)
+      _lastSpeaker = ctrl.data.ttsSpeaker;
 
     if (!_voicesLoaded) {
       _voicesLoaded = true;
@@ -181,6 +190,20 @@ class _TtsPageState extends State<TtsPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Pill(t('editor.naraV1')),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t('tts.engineNote'),
+                            style: const TextStyle(
+                                color: AppColors.textFaint, fontSize: 11.5),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     if (scenes.isNotEmpty) ...[
                       Labeled(
@@ -217,8 +240,7 @@ class _TtsPageState extends State<TtsPage> {
                     ],
                     Labeled(
                       label: t('tts.script'),
-                      trailing: MonoLabel(
-                          '${cues.length} ${t('tts.cues')}',
+                      trailing: MonoLabel('${cues.length} ${t('tts.cues')}',
                           color: AppColors.textDim),
                       child: TextField(
                         key: const Key('tts-srt-input'),
@@ -305,7 +327,8 @@ class _TtsPageState extends State<TtsPage> {
                     Container(
                       key: const Key('tts-srt-live'),
                       width: double.infinity,
-                      constraints: const BoxConstraints(minHeight: 90, maxHeight: 220),
+                      constraints:
+                          const BoxConstraints(minHeight: 90, maxHeight: 220),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: const Color(0xFF05060A),
@@ -357,7 +380,8 @@ class _TtsPageState extends State<TtsPage> {
                                   value: s,
                                   child: Text(s,
                                       style: const TextStyle(
-                                          fontFamily: 'PlexMono', fontSize: 13)),
+                                          fontFamily: 'PlexMono',
+                                          fontSize: 13)),
                                 ))
                             .toList(),
                         onChanged: (v) {
@@ -374,12 +398,15 @@ class _TtsPageState extends State<TtsPage> {
                       label: t('tts.voice'),
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
-                        value: ctrl.voices.any((v) => v.name == ctrl.ttsVoiceName)
-                            ? ctrl.ttsVoiceName
-                            : null,
+                        value:
+                            ctrl.voices.any((v) => v.name == ctrl.ttsVoiceName)
+                                ? ctrl.ttsVoiceName
+                                : null,
                         dropdownColor: AppColors.panelHi,
                         hint: Text(
-                          ctrl.voices.isEmpty ? t('tts.noVoices') : t('tts.voice'),
+                          ctrl.voices.isEmpty
+                              ? t('tts.noVoices')
+                              : t('tts.voice'),
                           style: const TextStyle(fontSize: 13),
                         ),
                         items: ctrl.voices
@@ -429,7 +456,8 @@ class _TtsPageState extends State<TtsPage> {
                     const SizedBox(height: 10),
                     PanelHeader(t('tts.playDownload')),
                     const SizedBox(height: 10),
-                    if (ctrl.ttsAudioPath != null && ctrl.ttsAudioPath!.isNotEmpty)
+                    if (ctrl.ttsAudioPath != null &&
+                        ctrl.ttsAudioPath!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
@@ -445,10 +473,14 @@ class _TtsPageState extends State<TtsPage> {
                         Expanded(
                           child: FilledButton.icon(
                             key: const Key('tts-play-btn'),
-                            onPressed: ctrl.ttsWaiting ? null : () => _playAudio(ctrl),
+                            onPressed:
+                                ctrl.ttsWaiting ? null : () => _playAudio(ctrl),
                             icon: Icon(
-                                _playingAudio ? Icons.stop : Icons.play_arrow, size: 18),
-                            label: Text(_playingAudio ? t('common.stop') : t('tts.play')),
+                                _playingAudio ? Icons.stop : Icons.play_arrow,
+                                size: 18),
+                            label: Text(_playingAudio
+                                ? t('common.stop')
+                                : t('tts.play')),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -458,7 +490,8 @@ class _TtsPageState extends State<TtsPage> {
                             onPressed: () => _download(ctrl),
                             icon: const Icon(Icons.download, size: 16),
                             label: Text(
-                              (ctrl.ttsAudioPath != null && ctrl.ttsAudioPath!.isNotEmpty)
+                              (ctrl.ttsAudioPath != null &&
+                                      ctrl.ttsAudioPath!.isNotEmpty)
                                   ? t('tts.download')
                                   : t('tts.downloadSrt'),
                             ),
@@ -469,10 +502,13 @@ class _TtsPageState extends State<TtsPage> {
                     const SizedBox(height: 8),
                     Text(t('tts.audioHint'),
                         style: const TextStyle(
-                            color: AppColors.textFaint, fontSize: 12, height: 1.5)),
+                            color: AppColors.textFaint,
+                            fontSize: 12,
+                            height: 1.5)),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
                         color: const Color(0xFF0B0D11),
                         borderRadius: BorderRadius.circular(12),
@@ -480,7 +516,8 @@ class _TtsPageState extends State<TtsPage> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.graphic_eq, size: 14, color: AppColors.textFaint),
+                          const Icon(Icons.graphic_eq,
+                              size: 14, color: AppColors.textFaint),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -527,7 +564,8 @@ class _TtsPageState extends State<TtsPage> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         entry.snippet,
@@ -556,7 +594,8 @@ class _TtsPageState extends State<TtsPage> {
                                   visualDensity: VisualDensity.compact,
                                   icon: const Icon(Icons.close, size: 16),
                                   color: AppColors.textFaint,
-                                  onPressed: () => ctrl.deleteTtsHistory(entry.id),
+                                  onPressed: () =>
+                                      ctrl.deleteTtsHistory(entry.id),
                                 ),
                               ],
                             ),

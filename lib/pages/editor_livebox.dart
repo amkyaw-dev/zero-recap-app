@@ -1,17 +1,18 @@
 part of 'editor_page.dart';
 
 Widget _editorBuild(_EditorPageState st, AppController ctrl) {
-  final t = ctrl.t;
   final p = ctrl.project;
   final total = p.totalDuration;
 
   final selIndex = p.scenes.indexWhere((s) => s.id == p.selectedId);
   final activeIndex = st._playing
-      ? st._sceneIndexAt(p, st._globalT.clamp(0.0, total > 0 ? total - 0.001 : 0.0))
+      ? st._sceneIndexAt(
+          p, st._globalT.clamp(0.0, total > 0 ? total - 0.001 : 0.0))
       : (selIndex >= 0 ? selIndex : 0);
   final scene = p.scenes.isEmpty
       ? null
-      : p.scenes[activeIndex >= p.scenes.length ? p.scenes.length - 1 : activeIndex];
+      : p.scenes[
+          activeIndex >= p.scenes.length ? p.scenes.length - 1 : activeIndex];
   final sceneStart = st._sceneStart(p, activeIndex);
   final localT = scene == null
       ? 0.0
@@ -30,11 +31,12 @@ Widget _editorBuild(_EditorPageState st, AppController ctrl) {
     });
   }
 
-  if (scene?.imagePath != st._loadedImagePath) {
-    st._loadedImagePath = scene?.imagePath;
+  final visualPath = scene?.visualPath;
+  if (visualPath != st._loadedImagePath) {
+    st._loadedImagePath = visualPath;
     st._image = null;
-    if (scene?.imagePath != null) {
-      loadUiImage(scene!.imagePath).then((img) {
+    if (visualPath != null) {
+      loadUiImage(visualPath).then((img) {
         if (st.mounted) st.bump(() => st._image = img);
       });
     }
@@ -46,55 +48,15 @@ Widget _editorBuild(_EditorPageState st, AppController ctrl) {
   return Stack(
     children: [
       SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 132),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PageHeader(
-                  eyebrow: t('editor.eyebrow'),
-                  title1: t('editor.title1'),
-                  title2: t('editor.title2'),
-                  lede: t('editor.lede'),
-                ),
-                const SizedBox(height: 14),
-                Panel(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          key: const Key('project-title-input'),
-                          initialValue: p.title,
-                          style: const TextStyle(fontFamily: 'Fraunces', fontSize: 15.5),
-                          decoration: InputDecoration(
-                            labelText: t('editor.projectTitle'),
-                            isDense: true,
-                          ),
-                          onChanged: ctrl.setProjectTitle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          MonoLabel('${p.scenes.length} ${t('common.scenes')}'),
-                          const SizedBox(height: 2),
-                          MonoLabel(formatSec(total), color: AppColors.textDim),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _liveBoxWidget(st, ctrl, scene, activeIndex, localT, total, currentCue, aspect),
-                const SizedBox(height: 12),
-                _stdPanels(st, ctrl, scene),
-              ],
-            ),
-          ),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 132),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _liveBoxWidget(st, ctrl, scene, activeIndex, localT, total,
+                currentCue, aspect),
+            const SizedBox(height: 12),
+            _stdPanels(st, ctrl, scene),
+          ],
         ),
       ),
       _editorDock(st, ctrl),
@@ -129,34 +91,53 @@ Widget _liveBoxWidget(
                   color: AppColors.accent, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            Flexible(
+            Expanded(
               child: MonoLabel(t('editor.liveBox'),
                   color: AppColors.text, ellipsize: true),
             ),
             const SizedBox(width: 10),
-            if (scene != null)
-              Expanded(
-                child: Text(
-                  '${t('editor.sceneOf')} ${(index + 1).toString().padLeft(2, '0')} · ${scene.title}',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textFaint, fontSize: 11.5),
-                ),
-              )
-            else
-              const Spacer(),
             OutlinedButton(
               key: const Key('touch-btn'),
               onPressed: ctrl.toggleTouch,
               style: OutlinedButton.styleFrom(
-                foregroundColor: ctrl.touch ? AppColors.accentHi : AppColors.textDim,
-                side: BorderSide(color: ctrl.touch ? AppColors.accent : AppColors.line),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                foregroundColor:
+                    ctrl.touch ? AppColors.accentHi : AppColors.textDim,
+                side: BorderSide(
+                    color: ctrl.touch ? AppColors.accent : AppColors.line),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 visualDensity: VisualDensity.compact,
               ),
               child: Text(t('editor.touch'),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: const TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                key: const Key('project-title-input'),
+                initialValue: p.title,
+                style: const TextStyle(fontFamily: 'Fraunces', fontSize: 15.5),
+                decoration: InputDecoration(
+                  labelText: t('editor.projectTitle'),
+                  isDense: true,
+                ),
+                onChanged: ctrl.setProjectTitle,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                MonoLabel('${p.scenes.length} ${t('common.scenes')}'),
+                const SizedBox(height: 2),
+                MonoLabel(formatSec(total), color: AppColors.textDim),
+              ],
             ),
           ],
         ),
@@ -196,7 +177,8 @@ Widget _liveBoxWidget(
             FilledButton.icon(
               key: const Key('editor-play-btn'),
               onPressed: () => st._togglePlay(ctrl),
-              icon: Icon(st._playing ? Icons.pause : Icons.play_arrow, size: 18),
+              icon:
+                  Icon(st._playing ? Icons.pause : Icons.play_arrow, size: 18),
               label: Text(st._playing ? t('common.pause') : t('common.play')),
             ),
             OutlinedButton.icon(
@@ -211,11 +193,15 @@ Widget _liveBoxWidget(
               label: Text(t('common.restart')),
             ),
             OutlinedButton(
-              onPressed: p.scenes.isEmpty ? null : () => st._gotoScene(ctrl, index - 1),
+              onPressed: p.scenes.isEmpty
+                  ? null
+                  : () => st._gotoScene(ctrl, index - 1),
               child: const Text('‹'),
             ),
             OutlinedButton(
-              onPressed: p.scenes.isEmpty ? null : () => st._gotoScene(ctrl, index + 1),
+              onPressed: p.scenes.isEmpty
+                  ? null
+                  : () => st._gotoScene(ctrl, index + 1),
               child: const Text('›'),
             ),
             Row(
@@ -223,7 +209,8 @@ Widget _liveBoxWidget(
               children: [
                 Switch(value: ctrl.data.narrate, onChanged: ctrl.setNarrate),
                 Text(t('editor.narrate'),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textDim)),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textDim)),
               ],
             ),
             MonoLabel(
@@ -232,13 +219,17 @@ Widget _liveBoxWidget(
             ),
           ],
         ),
+        _jobStripWidget(ctrl),
+        _mediaChipsWidget(ctrl, scene),
         if (ctrl.touch) ...[
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: p.scenes.isEmpty ? null : () => st._gotoScene(ctrl, index - 1),
+                  onPressed: p.scenes.isEmpty
+                      ? null
+                      : () => st._gotoScene(ctrl, index - 1),
                   icon: const Icon(Icons.chevron_left),
                   label: const Text('Prev'),
                 ),
@@ -246,7 +237,9 @@ Widget _liveBoxWidget(
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: p.scenes.isEmpty ? null : () => st._gotoScene(ctrl, index + 1),
+                  onPressed: p.scenes.isEmpty
+                      ? null
+                      : () => st._gotoScene(ctrl, index + 1),
                   icon: const Icon(Icons.chevron_right),
                   label: const Text('Next'),
                 ),
@@ -278,7 +271,8 @@ Widget _liveBoxWidget(
                     final look = lookFor(s.look);
                     final active = i == index;
                     final fraction = active
-                        ? (localT / (s.duration <= 0 ? 1 : s.duration)).clamp(0.0, 1.0)
+                        ? (localT / (s.duration <= 0 ? 1 : s.duration))
+                            .clamp(0.0, 1.0)
                         : 0.0;
                     return GestureDetector(
                       onTap: () => st._selectScene(ctrl, s.id),
@@ -289,7 +283,8 @@ Widget _liveBoxWidget(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: active ? AppColors.accent : AppColors.lineSoft,
+                            color:
+                                active ? AppColors.accent : AppColors.lineSoft,
                             width: active ? 1.4 : 1,
                           ),
                           gradient: LinearGradient(
@@ -303,7 +298,8 @@ Widget _liveBoxWidget(
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                MonoLabel('${i + 1}', color: look.accent, size: 9.5),
+                                MonoLabel('${i + 1}',
+                                    color: look.accent, size: 9.5),
                                 const SizedBox(height: 2),
                                 Expanded(
                                   child: Text(
@@ -312,7 +308,9 @@ Widget _liveBoxWidget(
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontFamily: 'Fraunces',
-                                      fontFamilyFallback: const ['NotoSansMyanmar'],
+                                      fontFamilyFallback: const [
+                                        'NotoSansMyanmar'
+                                      ],
                                       fontSize: 12.5,
                                       color: look.text,
                                     ),
@@ -346,5 +344,122 @@ Widget _liveBoxWidget(
         ),
       ],
     ),
+  );
+}
+
+Widget _jobStripWidget(AppController ctrl) {
+  final active = ctrl.activeJob;
+  final last = ctrl.jobs.isEmpty ? null : ctrl.jobs.first;
+  final job = active ?? last;
+  if (job == null) return const SizedBox.shrink();
+  final running = active != null;
+  final done = job.status == 'done';
+  final iconColor = running
+      ? AppColors.accentHi
+      : (done ? AppColors.accentHi : const Color(0xFFFF6B6B));
+  final pct = (job.progress * 100).round();
+  return Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Container(
+      key: const Key('bg-job-strip'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.panelHi,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.lineSoft),
+      ),
+      child: Row(
+        children: [
+          if (running)
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Icon(
+              done ? Icons.check_circle_outline : Icons.error_outline,
+              size: 15,
+              color: iconColor,
+            ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              job.message.isEmpty ? job.label : '${job.label} · ${job.message}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: AppColors.textDim),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (running)
+            MonoLabel('$pct%', color: AppColors.accentHi, size: 10.5)
+          else
+            InkWell(
+              key: const Key('bg-job-dismiss'),
+              onTap: ctrl.clearFinishedJobs,
+              child:
+                  const Icon(Icons.close, size: 15, color: AppColors.textFaint),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _mediaChipsWidget(AppController ctrl, Scene? scene) {
+  final t = ctrl.t;
+  final p = ctrl.project;
+  final chips = <Widget>[];
+  void add(IconData icon, String label, {bool highlight = false}) {
+    chips.add(Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.panelHi,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+            color: highlight ? AppColors.accent : AppColors.lineSoft),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon,
+              size: 12,
+              color: highlight ? AppColors.accentHi : AppColors.textDim),
+          const SizedBox(width: 5),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: highlight ? AppColors.accentHi : AppColors.textDim,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ));
+  }
+
+  if ((scene?.videoName ?? '').isNotEmpty) {
+    add(Icons.movie_outlined, scene!.videoName!, highlight: true);
+  }
+  if ((scene?.imageName ?? '').isNotEmpty) {
+    add(Icons.image_outlined, scene!.imageName!, highlight: true);
+  }
+  if ((p.audioName ?? '').isNotEmpty) {
+    add(Icons.graphic_eq, p.audioName!, highlight: true);
+  }
+  if ((scene?.narrationName ?? '').isNotEmpty) {
+    add(Icons.record_voice_over_outlined, scene!.narrationName!,
+        highlight: true);
+  }
+  add(Icons.subtitles_outlined, '${p.subtitles.length} ${t('tts.cues')}');
+  return Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Wrap(spacing: 6, runSpacing: 6, children: chips),
   );
 }

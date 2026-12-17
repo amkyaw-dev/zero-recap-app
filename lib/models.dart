@@ -82,8 +82,8 @@ const List<ResolutionOption> kResolutions = [
 
 const List<int> kFpsOptions = [24, 30];
 
-ResolutionOption resolutionById(String id) =>
-    kResolutions.firstWhere((r) => r.id == id, orElse: () => kResolutions.first);
+ResolutionOption resolutionById(String id) => kResolutions
+    .firstWhere((r) => r.id == id, orElse: () => kResolutions.first);
 
 class LookSpec {
   final Color bg1;
@@ -94,16 +94,16 @@ class LookSpec {
 }
 
 const Map<String, LookSpec> kLooks = {
-  'Ember': LookSpec(
-      Color(0xFF1A0C0A), Color(0xFF3B1208), Color(0xFFFF5C35), Color(0xFFF4ECDD)),
-  'Noir': LookSpec(
-      Color(0xFF060B14), Color(0xFF17233D), Color(0xFF7FA8FF), Color(0xFFEAF0FF)),
-  'Forest': LookSpec(
-      Color(0xFF07130D), Color(0xFF143324), Color(0xFF7BE0A6), Color(0xFFEAF7EF)),
-  'Dune': LookSpec(
-      Color(0xFF1B1408), Color(0xFF42300F), Color(0xFFFFC766), Color(0xFFFBF1DB)),
-  'Dusk': LookSpec(
-      Color(0xFF100A1A), Color(0xFF2C1747), Color(0xFFC59BFF), Color(0xFFF1E8FF)),
+  'Ember': LookSpec(Color(0xFF1A0C0A), Color(0xFF3B1208), Color(0xFFFF5C35),
+      Color(0xFFF4ECDD)),
+  'Noir': LookSpec(Color(0xFF060B14), Color(0xFF17233D), Color(0xFF7FA8FF),
+      Color(0xFFEAF0FF)),
+  'Forest': LookSpec(Color(0xFF07130D), Color(0xFF143324), Color(0xFF7BE0A6),
+      Color(0xFFEAF7EF)),
+  'Dune': LookSpec(Color(0xFF1B1408), Color(0xFF42300F), Color(0xFFFFC766),
+      Color(0xFFFBF1DB)),
+  'Dusk': LookSpec(Color(0xFF100A1A), Color(0xFF2C1747), Color(0xFFC59BFF),
+      Color(0xFFF1E8FF)),
 };
 
 LookSpec lookFor(String name) => kLooks[name] ?? kLooks['Ember']!;
@@ -153,7 +153,8 @@ String srtTimecode(double seconds) {
 }
 
 double? parseTimecode(String raw) {
-  final m = RegExp(r'(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})').firstMatch(raw.trim());
+  final m = RegExp(r'(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})')
+      .firstMatch(raw.trim());
   if (m == null) return null;
   final h = int.tryParse(m.group(1) ?? '') ?? 0;
   final mi = int.parse(m.group(2)!);
@@ -316,9 +317,11 @@ class SceneStyle {
       borderColor: colorFromInt(j['borderColor'], d.borderColor),
       borderWidth: _d(j['borderWidth'], d.borderWidth),
       shadow: _d(j['shadow'], d.shadow),
-      titleShadow: j['titleShadow'] is bool ? j['titleShadow'] as bool : d.titleShadow,
-      subtitleShadow:
-          j['subtitleShadow'] is bool ? j['subtitleShadow'] as bool : d.subtitleShadow,
+      titleShadow:
+          j['titleShadow'] is bool ? j['titleShadow'] as bool : d.titleShadow,
+      subtitleShadow: j['subtitleShadow'] is bool
+          ? j['subtitleShadow'] as bool
+          : d.subtitleShadow,
     );
   }
 }
@@ -383,8 +386,11 @@ class Scene {
   String look;
   String? videoPath;
   String? videoName;
+  String? videoFramePath;
   String? imagePath;
   String? imageName;
+  String? narrationPath;
+  String? narrationName;
 
   Scene({
     required this.id,
@@ -395,9 +401,22 @@ class Scene {
     required this.look,
     this.videoPath,
     this.videoName,
+    this.videoFramePath,
     this.imagePath,
     this.imageName,
+    this.narrationPath,
+    this.narrationName,
   });
+
+  /// Still image shown in the live box: an uploaded image wins, otherwise the
+  /// extracted movie frame.
+  String? get visualPath {
+    final img = imagePath;
+    if (img != null && img.isNotEmpty) return img;
+    final frame = videoFramePath;
+    if (frame != null && frame.isNotEmpty) return frame;
+    return null;
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -408,8 +427,11 @@ class Scene {
         'look': look,
         'videoPath': videoPath,
         'videoName': videoName,
+        'videoFramePath': videoFramePath,
         'imagePath': imagePath,
         'imageName': imageName,
+        'narrationPath': narrationPath,
+        'narrationName': narrationName,
       };
 
   factory Scene.fromJson(Map<String, dynamic> j) => Scene(
@@ -421,8 +443,11 @@ class Scene {
         look: _s(j['look'], 'Ember'),
         videoPath: j['videoPath'] as String?,
         videoName: j['videoName'] as String?,
+        videoFramePath: j['videoFramePath'] as String?,
         imagePath: j['imagePath'] as String?,
         imageName: j['imageName'] as String?,
+        narrationPath: j['narrationPath'] as String?,
+        narrationName: j['narrationName'] as String?,
       );
 
   Scene copyWith({
@@ -433,8 +458,11 @@ class Scene {
     String? look,
     String? videoPath,
     String? videoName,
+    String? videoFramePath,
     String? imagePath,
     String? imageName,
+    String? narrationPath,
+    String? narrationName,
   }) =>
       Scene(
         id: id,
@@ -445,8 +473,11 @@ class Scene {
         look: look ?? this.look,
         videoPath: videoPath ?? this.videoPath,
         videoName: videoName ?? this.videoName,
+        videoFramePath: videoFramePath ?? this.videoFramePath,
         imagePath: imagePath ?? this.imagePath,
         imageName: imageName ?? this.imageName,
+        narrationPath: narrationPath ?? this.narrationPath,
+        narrationName: narrationName ?? this.narrationName,
       );
 }
 
@@ -485,7 +516,42 @@ List<Scene> demoScenes() => [
       ),
     ];
 
-List<Scene> autoScenes(int minutes) {
+List<Scene> demoScenesMy() => [
+      Scene(
+        id: uid(),
+        title: 'မြို့ကြီး မအိပ်သော ည',
+        caption: 'သန်းခေါင်ယံမှာ လမ်းတွေက လျှို့ဝှက်ချက်တွေနဲ့ တုန်ခါနေဆဲ။',
+        duration: 6,
+        transition: 'fade',
+        look: 'Ember',
+      ),
+      Scene(
+        id: uid(),
+        title: 'ဖွင့်ထားတဲ့ တံခါး',
+        caption: 'ဖွင့်ထားတဲ့ တံခါးတစ်ချပ်၊ ပြီးတော့ ဘာမှ ပြန်မတူတော့ဘူး။',
+        duration: 6,
+        transition: 'slide',
+        look: 'Noir',
+      ),
+      Scene(
+        id: uid(),
+        title: 'လမ်းလှည့်တဲ့ နေရာ',
+        caption: 'တစ်ခွဲလှည့်လိုက်တာနဲ့ ညတစ်ခုလုံး ပြောင်းသွားတယ်။',
+        duration: 5,
+        transition: 'zoom',
+        look: 'Dusk',
+      ),
+      Scene(
+        id: uid(),
+        title: 'သုည နာရီ',
+        caption: 'သုည နာရီက သတိမပြုမိဘဲ ရောက်လာတယ်။',
+        duration: 6,
+        transition: 'wipe',
+        look: 'Forest',
+      ),
+    ];
+
+List<Scene> autoScenes(int minutes, {bool myanmar = false}) {
   final count = minutes * 6;
   const seeds = [
     ['The opening', 'A quiet night hides a louder truth.'],
@@ -495,9 +561,21 @@ List<Scene> autoScenes(int minutes) {
     ['The hunt', 'The chase narrows to a single door.'],
     ['The truth', 'What was hidden finally steps into the light.'],
   ];
+  const seedsMy = [
+    [
+      'အစပိုင်း',
+      'တိတ်ဆိတ်တဲ့ ညတစ်ညက ပိုကျယ်လောင်တဲ့ အမှန်တရားကို ဖုံးကွယ်ထားတယ်။'
+    ],
+    ['သဲလွန်စ', 'အသေးစိတ်တစ်ခုက မြှုပ်ထားလို့ မရတော့ဘူး။'],
+    ['လှည့်ကွက်', 'ဇာတ်ကောင်လက်ခံထားတာ အားလုံး ကွဲထွက်စပြုတယ်။'],
+    ['ရွေးချယ်မှု', 'လမ်းနှစ်သွယ်၊ ပြန်လာနိုင်တဲ့ လမ်းတစ်ခုပဲ။'],
+    ['လိုက်လံမှု', 'လိုက်လံမှုက တံခါးတစ်ချပ်ဆီ ကျဉ်းလာတယ်။'],
+    ['အမှန်တရား', 'ဖုံးကွယ်ထားတာတွေ အလင်းထဲ ရောက်လာတယ်။'],
+  ];
   final looks = kLooks.keys.toList();
   return List.generate(count, (i) {
-    final seed = seeds[i % seeds.length];
+    final seed =
+        myanmar ? seedsMy[i % seedsMy.length] : seeds[i % seeds.length];
     return Scene(
       id: uid(),
       title: '${seed[0]} ${i + 1}',
@@ -538,17 +616,17 @@ class Project {
         imageStyle = imageStyle ?? ImageStyle(),
         subtitles = subtitles ?? [];
 
-  factory Project.demo() {
-    final scenes = demoScenes();
+  factory Project.demo({bool myanmar = false}) {
+    final scenes = myanmar ? demoScenesMy() : demoScenes();
     return Project(
-      title: 'Midnight Heist — Recap',
+      title:
+          myanmar ? 'သန်းခေါင်ယံ ခိုးယူမှု — Recap' : 'Midnight Heist — Recap',
       scenes: scenes,
       selectedId: scenes.first.id,
     );
   }
 
-  double get totalDuration =>
-      scenes.fold(0.0, (sum, s) => sum + s.duration);
+  double get totalDuration => scenes.fold(0.0, (sum, s) => sum + s.duration);
 
   Scene? get selectedScene {
     if (scenes.isEmpty) return null;
@@ -579,17 +657,24 @@ class Project {
         .whereType<Map>()
         .map((s) => Scene.fromJson(Map<String, dynamic>.from(s)))
         .toList();
-    final selected = _s(j['selectedId'], scenes.isNotEmpty ? scenes.first.id : '');
+    final selected =
+        _s(j['selectedId'], scenes.isNotEmpty ? scenes.first.id : '');
     return Project(
       title: _s(j['title'], 'Untitled recap'),
       scenes: scenes,
-      selectedId: scenes.any((s) => s.id == selected) ? selected : (scenes.isNotEmpty ? scenes.first.id : ''),
+      selectedId: scenes.any((s) => s.id == selected)
+          ? selected
+          : (scenes.isNotEmpty ? scenes.first.id : ''),
       resolutionId: _s(j['resolutionId'], '720p169'),
-      fps: (j['fps'] is num && (j['fps'] as num) > 0) ? (j['fps'] as num).toInt() : 30,
-      style: SceneStyle.fromJson(
-          j['style'] is Map ? Map<String, dynamic>.from(j['style'] as Map) : null),
-      imageStyle: ImageStyle.fromJson(
-          j['imageStyle'] is Map ? Map<String, dynamic>.from(j['imageStyle'] as Map) : null),
+      fps: (j['fps'] is num && (j['fps'] as num) > 0)
+          ? (j['fps'] as num).toInt()
+          : 30,
+      style: SceneStyle.fromJson(j['style'] is Map
+          ? Map<String, dynamic>.from(j['style'] as Map)
+          : null),
+      imageStyle: ImageStyle.fromJson(j['imageStyle'] is Map
+          ? Map<String, dynamic>.from(j['imageStyle'] as Map)
+          : null),
       subtitles: ((j['subtitles'] as List?) ?? [])
           .whereType<Map>()
           .map((c) => Cue.fromJson(Map<String, dynamic>.from(c)))
@@ -635,7 +720,9 @@ class TtsEntry {
 
   factory TtsEntry.fromJson(Map<String, dynamic> j) => TtsEntry(
         id: _s(j['id'], uid()),
-        at: (j['at'] is num) ? (j['at'] as num).toInt() : DateTime.now().millisecondsSinceEpoch,
+        at: (j['at'] is num)
+            ? (j['at'] as num).toInt()
+            : DateTime.now().millisecondsSinceEpoch,
         snippet: _s(j['snippet'], ''),
         speaker: _s(j['speaker'], 'Kore'),
         voice: _s(j['voice'], ''),
@@ -685,8 +772,9 @@ class AppData {
       geminiKey: _s(j['geminiKey'], ''),
       geminiModel: _s(j['geminiModel'], 'gemini-2.5-flash'),
       narrate: j['narrate'] is bool ? j['narrate'] as bool : true,
-      project: Project.fromJson(
-          j['project'] is Map ? Map<String, dynamic>.from(j['project'] as Map) : null),
+      project: Project.fromJson(j['project'] is Map
+          ? Map<String, dynamic>.from(j['project'] as Map)
+          : null),
       ttsHistory: ((j['ttsHistory'] as List?) ?? [])
           .whereType<Map>()
           .map((e) => TtsEntry.fromJson(Map<String, dynamic>.from(e)))

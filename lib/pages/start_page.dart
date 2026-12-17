@@ -41,7 +41,9 @@ class StartPage extends StatelessWidget {
                 children: [
                   Container(width: 18, height: 1.5, color: AppColors.accent),
                   const SizedBox(width: 8),
-                  Expanded(child: MonoLabel(t('start.eyebrow'), color: AppColors.textDim)),
+                  Expanded(
+                      child: MonoLabel(t('start.eyebrow'),
+                          color: AppColors.textDim)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -89,7 +91,7 @@ class StartPage extends StatelessWidget {
                     onPressed: () {
                       ctrl.resetProject();
                       ctrl.setTab(1);
-                      showAppToast(context, t('settings.resetDone'));
+                      showAppToast(context, t('toast.demoLoaded'));
                     },
                     icon: const Icon(Icons.refresh, size: 16),
                     label: Text(t('start.secondary')),
@@ -106,7 +108,8 @@ class StartPage extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          MonoLabel(steps[i][0], color: AppColors.accentHi, size: 11),
+                          MonoLabel(steps[i][0],
+                              color: AppColors.accentHi, size: 11),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -200,7 +203,8 @@ class StartPage extends StatelessWidget {
                 child: Text(
                   t('start.footer'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textFaint, fontSize: 12),
+                  style:
+                      const TextStyle(color: AppColors.textFaint, fontSize: 12),
                 ),
               ),
             ],
@@ -220,15 +224,17 @@ class _HeroStage extends StatefulWidget {
   State<_HeroStage> createState() => _HeroStageState();
 }
 
-class _HeroStageState extends State<_HeroStage> with SingleTickerProviderStateMixin {
+class _HeroStageState extends State<_HeroStage>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   ui.Image? _image;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 6))
-      ..repeat();
+    _controller =
+        AnimationController(vsync: this, duration: const Duration(seconds: 6))
+          ..repeat();
     _loadImage();
   }
 

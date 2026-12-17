@@ -1,7 +1,7 @@
 name: zero_recap
 description: "Zero Recap — Movie Recap Studio. Flutter + Kotlin Android application."
 publish_to: 'none'
-version: 2.0.2+3
+version: 2.1.0+4
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

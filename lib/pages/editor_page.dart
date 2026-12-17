@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/file_service.dart';
+import '../services/native_bridge.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -32,11 +34,12 @@ class _EditorPageState extends State<EditorPage> {
   String? _editSceneId;
   late final TextEditingController _titleCtrl;
   late final TextEditingController _captionCtrl;
-  String _ttsEngine = 'naran';
+  String _ttsEngine = AppController.naraV1;
   String _ttsLang = 'en';
   bool _rendering = false;
   double _renderProgress = 0;
   String? _renderOutput;
+  AudioPlayer? _player;
 
   @override
   void initState() {
@@ -48,9 +51,38 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _player?.dispose();
     _titleCtrl.dispose();
     _captionCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _safePlay(String path) async {
+    try {
+      final player = _player ??= AudioPlayer();
+      await player.stop();
+      await player.play(DeviceFileSource(path));
+    } catch (_) {}
+  }
+
+  Future<void> _safeStopAudio() async {
+    final player = _player;
+    if (player == null) return;
+    try {
+      await player.stop();
+    } catch (_) {}
+  }
+
+  void _startNarration(AppController ctrl) {
+    if (!ctrl.data.narrate) return;
+    final p = ctrl.project;
+    final narration = p.selectedScene?.narrationPath;
+    if (narration != null && narration.isNotEmpty) {
+      unawaited(_safePlay(narration));
+      return;
+    }
+    final audio = p.audioPath;
+    if (audio != null && audio.isNotEmpty) unawaited(_safePlay(audio));
   }
 
   int _sceneIndexAt(Project p, double t) {
@@ -84,6 +116,7 @@ class _EditorPageState extends State<EditorPage> {
   void _pause() {
     _timer?.cancel();
     _timer = null;
+    unawaited(_safeStopAudio());
     if (mounted) setState(() => _playing = false);
   }
 
@@ -96,8 +129,10 @@ class _EditorPageState extends State<EditorPage> {
     if (ctrl.project.scenes.isEmpty || total <= 0) return;
     if (_globalT >= total - 0.05) _globalT = 0;
     setState(() => _playing = true);
+    _startNarration(ctrl);
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 80), (_) => _tick(ctrl));
+    _timer =
+        Timer.periodic(const Duration(milliseconds: 80), (_) => _tick(ctrl));
   }
 
   void _tick(AppController ctrl) {
@@ -110,14 +145,22 @@ class _EditorPageState extends State<EditorPage> {
       _playing = false;
       _timer?.cancel();
       _timer = null;
+      unawaited(_safeStopAudio());
     }
-    final idx = _sceneIndexAt(p, next.clamp(0.0, total > 0 ? total - 0.001 : 0.0));
+    final idx =
+        _sceneIndexAt(p, next.clamp(0.0, total > 0 ? total - 0.001 : 0.0));
     final scene = p.scenes[idx];
     if (scene.id != p.selectedId) {
       ctrl.selectScene(scene.id);
       _bindSceneController(scene);
-      if (ctrl.data.narrate && scene.caption.trim().isNotEmpty) {
-        ctrl.speakCaption(scene.caption, langCode: _ttsLang);
+      if (ctrl.data.narrate) {
+        final narration = scene.narrationPath;
+        if (narration != null && narration.isNotEmpty) {
+          unawaited(_safePlay(narration));
+        } else if ((p.audioPath ?? '').isEmpty &&
+            scene.caption.trim().isNotEmpty) {
+          ctrl.speakCaption(scene.caption, langCode: _ttsLang);
+        }
       }
     }
     setState(() => _globalT = next);
@@ -138,7 +181,9 @@ class _EditorPageState extends State<EditorPage> {
   void _gotoScene(AppController ctrl, int index) {
     final p = ctrl.project;
     if (p.scenes.isEmpty) return;
-    final idx = index < 0 ? 0 : (index >= p.scenes.length ? p.scenes.length - 1 : index);
+    final idx = index < 0
+        ? 0
+        : (index >= p.scenes.length ? p.scenes.length - 1 : index);
     _selectScene(ctrl, p.scenes[idx].id);
   }
 
@@ -152,8 +197,28 @@ class _EditorPageState extends State<EditorPage> {
     if (picked == null) return;
     final scene = _ensureScene(ctrl);
     if (scene == null) return;
-    ctrl.setSceneVideo(scene.id, picked.path, picked.name);
-    if (mounted) showAppToast(context, ctrl.t('toast.videoAdded'));
+    String? framePath;
+    double? durationSec;
+    try {
+      final info = await NativeBridge.extractVideoFrame(picked.path);
+      if (info != null) {
+        final path = info['path'];
+        if (path is String && path.isNotEmpty) framePath = path;
+        final ms = info['durationMs'];
+        if (ms is num && ms > 0) durationSec = ms / 1000;
+      }
+    } catch (_) {}
+    ctrl.setSceneVideo(
+      scene.id,
+      picked.path,
+      picked.name,
+      framePath: framePath,
+      durationSec: durationSec,
+    );
+    if (mounted) {
+      showAppToast(context, ctrl.t('toast.videoAdded'));
+      setState(() {});
+    }
   }
 
   Future<void> _uploadImage(AppController ctrl) async {
@@ -196,7 +261,23 @@ class _EditorPageState extends State<EditorPage> {
       showAppToast(context, ctrl.t('toast.noCaption'));
       return;
     }
-    await ctrl.speakCaption(scene.caption, langCode: _ttsLang);
+    unawaited(ctrl.runNarrationJob(
+      scene,
+      deviceVoice: _ttsEngine == 'browser',
+      langCode: _ttsLang,
+    ));
+    if (mounted) showAppToast(context, ctrl.t('toast.ttsJobStarted'));
+  }
+
+  void _autoScene(AppController ctrl, String value) {
+    if (value == 'off') {
+      ctrl.setAutoScene('off');
+      return;
+    }
+    final minutes = int.tryParse(value) ?? 0;
+    if (minutes <= 0) return;
+    unawaited(ctrl.runSceneScriptJob(minutes));
+    if (mounted) showAppToast(context, ctrl.t('toast.sceneJobStarted'));
   }
 
   Future<void> _render(AppController ctrl) async {
@@ -221,7 +302,9 @@ class _EditorPageState extends State<EditorPage> {
       });
       showAppToast(
         context,
-        path == null ? ctrl.t('toast.renderUnsupported') : ctrl.t('toast.renderDone'),
+        path == null
+            ? ctrl.t('toast.renderUnsupported')
+            : ctrl.t('toast.renderDone'),
       );
     } catch (_) {
       if (!mounted) return;
@@ -261,7 +344,9 @@ class _EditorPageState extends State<EditorPage> {
       });
       showAppToast(
         context,
-        path == null ? ctrl.t('toast.renderUnsupported') : ctrl.t('toast.renderDone'),
+        path == null
+            ? ctrl.t('toast.renderUnsupported')
+            : ctrl.t('toast.renderDone'),
       );
     } catch (_) {
       if (!mounted) return;

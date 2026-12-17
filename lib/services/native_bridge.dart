@@ -38,6 +38,23 @@ class NativeBridge {
     }
   }
 
+  /// Extracts the first frame of an imported movie clip with
+  /// MediaMetadataRetriever. Returns `{path, durationMs}` or null when the
+  /// native side is unavailable (tests) or the clip has no readable frame.
+  static Future<Map<String, dynamic>?> extractVideoFrame(
+      String videoPath) async {
+    try {
+      final res =
+          await _channel.invokeMethod<Map>('videoFrame', {'path': videoPath});
+      if (res == null) return null;
+      return Map<String, dynamic>.from(res);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? e.code);
+    }
+  }
+
   /// Muxes the narration audio track onto [videoPath] on-device (MediaMuxer;
   /// WAV PCM narration is transcoded to AAC first). Returns the output path.
   static Future<String?> muxAudio({

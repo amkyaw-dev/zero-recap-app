@@ -32,7 +32,8 @@ Widget _panelTitleWidget(String title, {Widget? trailing}) {
   );
 }
 
-Widget _swatchesWidget(List<int> values, Color selected, ValueChanged<Color> onPick) {
+Widget _swatchesWidget(
+    List<int> values, Color selected, ValueChanged<Color> onPick) {
   return Wrap(
     spacing: 6,
     runSpacing: 6,
@@ -47,11 +48,14 @@ Widget _swatchesWidget(List<int> values, Color selected, ValueChanged<Color> onP
               color: Color(v),
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
-                color: colorToInt(selected) == v ? AppColors.accent : AppColors.line,
+                color: colorToInt(selected) == v
+                    ? AppColors.accent
+                    : AppColors.line,
                 width: colorToInt(selected) == v ? 2 : 1,
               ),
               gradient: v == 0x00FFFFFF
-                  ? const LinearGradient(colors: [Color(0xFF3A3F48), Color(0xFF20242B)])
+                  ? const LinearGradient(
+                      colors: [Color(0xFF3A3F48), Color(0xFF20242B)])
                   : null,
             ),
           ),
@@ -140,7 +144,8 @@ Widget _scenesPanel(_EditorPageState st, AppController ctrl) {
                   onTap: () => st._selectScene(ctrl, s.id),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -153,14 +158,17 @@ Widget _scenesPanel(_EditorPageState st, AppController ctrl) {
                     child: Row(
                       children: [
                         MonoLabel((i + 1).toString().padLeft(2, '0'),
-                            color: selected ? AppColors.accentHi : AppColors.textFaint),
+                            color: selected
+                                ? AppColors.accentHi
+                                : AppColors.textFaint),
                         const SizedBox(width: 8),
                         Container(
                           width: 34,
                           height: 24,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(6),
-                            gradient: LinearGradient(colors: [look.bg1, look.bg2]),
+                            gradient:
+                                LinearGradient(colors: [look.bg1, look.bg2]),
                             border: Border.all(color: AppColors.lineSoft),
                           ),
                         ),
@@ -170,11 +178,14 @@ Widget _scenesPanel(_EditorPageState st, AppController ctrl) {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                s.title.isEmpty ? t('editor.newSceneTitle') : s.title,
+                                s.title.isEmpty
+                                    ? t('editor.newSceneTitle')
+                                    : s.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 13.5, fontWeight: FontWeight.w600),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 2),
                               MonoLabel(
@@ -234,10 +245,12 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
           t('editor.inspector'),
           trailing: scene == null
               ? null
-              : Pill('${t('editor.sceneOf')} ${(sceneIndex + 1).toString().padLeft(2, '0')}'),
+              : Pill(
+                  '${t('editor.sceneOf')} ${(sceneIndex + 1).toString().padLeft(2, '0')}'),
         ),
         if (scene == null)
-          Text(t('editor.noScene'), style: const TextStyle(color: AppColors.textFaint))
+          Text(t('editor.noScene'),
+              style: const TextStyle(color: AppColors.textFaint))
         else ...[
           Labeled(
             label: t('editor.title'),
@@ -301,7 +314,8 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                         .toList(),
                     onChanged: (v) {
                       if (v != null) {
-                        ctrl.updateScene(scene.id, (s) => s.copyWith(transition: v));
+                        ctrl.updateScene(
+                            scene.id, (s) => s.copyWith(transition: v));
                       }
                     },
                   ),
@@ -313,7 +327,8 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                   label: t('editor.look'),
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
-                    value: kLooks.containsKey(scene.look) ? scene.look : 'Ember',
+                    value:
+                        kLooks.containsKey(scene.look) ? scene.look : 'Ember',
                     dropdownColor: AppColors.panelHi,
                     items: kLooks.keys
                         .map((name) => DropdownMenuItem(
@@ -322,7 +337,8 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                                 children: [
                                   ColorDot(lookFor(name).accent, size: 12),
                                   const SizedBox(width: 8),
-                                  Text(name, style: const TextStyle(fontSize: 13)),
+                                  Text(name,
+                                      style: const TextStyle(fontSize: 13)),
                                 ],
                               ),
                             ))
@@ -350,7 +366,8 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                 if (scene.imageName != null)
                   Pill('image · ${scene.imageName}', color: AppColors.textDim),
                 if (ctrl.project.audioName != null)
-                  Pill('audio · ${ctrl.project.audioName}', color: AppColors.textDim),
+                  Pill('audio · ${ctrl.project.audioName}',
+                      color: AppColors.textDim),
               ],
             ),
           ],
@@ -367,9 +384,11 @@ Widget _inspectorPanel(_EditorPageState st, AppController ctrl, Scene? scene) {
                           showAppToast(st.context, t('toast.noCaption'));
                           return;
                         }
-                        await ctrl.speakCaption(scene.caption, langCode: st._ttsLang);
+                        await ctrl.speakCaption(scene.caption,
+                            langCode: st._ttsLang);
                       },
-                icon: Icon(ctrl.speaking ? Icons.stop : Icons.volume_up, size: 15),
+                icon: Icon(ctrl.speaking ? Icons.stop : Icons.volume_up,
+                    size: 15),
                 label: Text(t('editor.speakScene')),
               ),
               OutlinedButton.icon(
@@ -431,18 +450,22 @@ Widget _subtitlesPanel(_EditorPageState st, AppController ctrl) {
                 key: const Key('add-cue-btn'),
                 onPressed: () => ctrl.addCue(st._globalT),
                 icon: const Icon(Icons.add, size: 14),
-                label: Text(t('editor.addCue'), style: const TextStyle(fontSize: 11)),
+                label: Text(t('editor.addCue'),
+                    style: const TextStyle(fontSize: 11)),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   visualDensity: VisualDensity.compact,
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: () => st._uploadSubtitles(ctrl),
                 icon: const Icon(Icons.upload_file, size: 14),
-                label: Text(t('tts.upload'), style: const TextStyle(fontSize: 11)),
+                label:
+                    Text(t('tts.upload'), style: const TextStyle(fontSize: 11)),
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   visualDensity: VisualDensity.compact,
                 ),
               ),
@@ -479,9 +502,10 @@ Widget _subtitlesPanel(_EditorPageState st, AppController ctrl) {
                         child: TextFormField(
                           key: ValueKey('cue-start-$i'),
                           initialValue: cue.start.toStringAsFixed(1),
-                          keyboardType:
-                              const TextInputType.numberWithOptions(decimal: true),
-                          style: const TextStyle(fontFamily: 'PlexMono', fontSize: 12),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          style: const TextStyle(
+                              fontFamily: 'PlexMono', fontSize: 12),
                           decoration: InputDecoration(
                             labelText: t('editor.cueStart'),
                             isDense: true,
@@ -497,9 +521,10 @@ Widget _subtitlesPanel(_EditorPageState st, AppController ctrl) {
                         child: TextFormField(
                           key: ValueKey('cue-end-$i'),
                           initialValue: cue.end.toStringAsFixed(1),
-                          keyboardType:
-                              const TextInputType.numberWithOptions(decimal: true),
-                          style: const TextStyle(fontFamily: 'PlexMono', fontSize: 12),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          style: const TextStyle(
+                              fontFamily: 'PlexMono', fontSize: 12),
                           decoration: InputDecoration(
                             labelText: t('editor.cueEnd'),
                             isDense: true,
@@ -544,12 +569,13 @@ Widget _subtitlesPanel(_EditorPageState st, AppController ctrl) {
 Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
   final t = ctrl.t;
   final p = ctrl.project;
-  final autoValue = ['off', '2', '3', '4', '5'].contains(p.autoScene) ? p.autoScene : 'off';
+  final autoValue =
+      ['off', '2', '3', '4', '5'].contains(p.autoScene) ? p.autoScene : 'off';
   return Panel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _panelTitleWidget('${t('editor.autoScene')} · ${t('editor.ttsGenerate')}'),
+        _panelTitleWidget('${t('editor.naraSar')} · ${t('editor.naraV1')}'),
         Labeled(
           label: t('editor.autoScene'),
           child: DropdownButtonFormField<String>(
@@ -566,10 +592,12 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
             ],
             onChanged: (v) {
               final value = v ?? 'off';
-              ctrl.setAutoScene(value);
-              st._bindSceneController(ctrl.project.selectedScene);
-              st.bump(() => st._globalT = 0);
-              if (value != 'off') showAppToast(st.context, t('toast.autoDone'));
+              if (value == 'off') {
+                ctrl.setAutoScene('off');
+                st.bump();
+                return;
+              }
+              st._autoScene(ctrl, value);
             },
           ),
         ),
@@ -581,13 +609,19 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
                 label: t('editor.ttsEngine'),
                 child: DropdownButtonFormField<String>(
                   isExpanded: true,
-                  value: st._ttsEngine,
+                  value: st._ttsEngine == 'browser'
+                      ? 'browser'
+                      : AppController.naraV1,
                   dropdownColor: AppColors.panelHi,
                   items: [
-                    DropdownMenuItem(value: 'naran', child: Text(t('editor.ttsNaran'))),
-                    DropdownMenuItem(value: 'browser', child: Text(t('editor.ttsBrowser'))),
+                    DropdownMenuItem(
+                        value: AppController.naraV1,
+                        child: Text(t('editor.ttsNaran'))),
+                    DropdownMenuItem(
+                        value: 'browser', child: Text(t('editor.ttsBrowser'))),
                   ],
-                  onChanged: (v) => st.bump(() => st._ttsEngine = v ?? 'naran'),
+                  onChanged: (v) =>
+                      st.bump(() => st._ttsEngine = v ?? AppController.naraV1),
                 ),
               ),
             ),
@@ -600,8 +634,10 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
                   value: st._ttsLang,
                   dropdownColor: AppColors.panelHi,
                   items: [
-                    DropdownMenuItem(value: 'en', child: Text(t('editor.langEn'))),
-                    DropdownMenuItem(value: 'my', child: Text(t('editor.langMy'))),
+                    DropdownMenuItem(
+                        value: 'en', child: Text(t('editor.langEn'))),
+                    DropdownMenuItem(
+                        value: 'my', child: Text(t('editor.langMy'))),
                   ],
                   onChanged: (v) => st.bump(() => st._ttsLang = v ?? 'en'),
                 ),
@@ -612,14 +648,23 @@ Widget _autoTtsPanel(_EditorPageState st, AppController ctrl) {
         const SizedBox(height: 10),
         FilledButton.icon(
           key: const Key('editor-generate-btn'),
-          onPressed: ctrl.speaking ? ctrl.stopSpeaking : () => st._generateVoice(ctrl),
+          onPressed:
+              ctrl.speaking ? ctrl.stopSpeaking : () => st._generateVoice(ctrl),
           icon: Icon(ctrl.speaking ? Icons.stop : Icons.graphic_eq, size: 17),
           label: Text(ctrl.speaking ? t('common.stop') : t('editor.generate')),
         ),
+        if (ctrl.activeJob?.kind == 'tts') ...[
+          const SizedBox(height: 8),
+          Text(
+            '${ctrl.activeJob!.label} · ${(ctrl.activeJob!.progress * 100).round()}%',
+            style: const TextStyle(color: AppColors.accentHi, fontSize: 11.5),
+          ),
+        ],
         const SizedBox(height: 8),
         Text(
           t('editor.mediaNote'),
-          style: const TextStyle(color: AppColors.textFaint, fontSize: 12, height: 1.5),
+          style: const TextStyle(
+              color: AppColors.textFaint, fontSize: 12, height: 1.5),
         ),
       ],
     ),
@@ -699,7 +744,8 @@ Widget _renderPanel(_EditorPageState st, AppController ctrl) {
           key: const Key('render-btn'),
           onPressed: st._rendering ? null : () => st._render(ctrl),
           icon: const Icon(Icons.movie_creation_outlined, size: 17),
-          label: Text(st._rendering ? t('common.rendering') : t('editor.renderBtn')),
+          label: Text(
+              st._rendering ? t('common.rendering') : t('editor.renderBtn')),
         ),
         if (ctrl.project.selectedScene?.videoPath != null) ...[
           const SizedBox(height: 8),
@@ -735,7 +781,8 @@ Widget _renderPanel(_EditorPageState st, AppController ctrl) {
         ],
         const SizedBox(height: 8),
         Text(t('editor.renderHint'),
-            style: const TextStyle(color: AppColors.textFaint, fontSize: 12, height: 1.5)),
+            style: const TextStyle(
+                color: AppColors.textFaint, fontSize: 12, height: 1.5)),
       ],
     ),
   );

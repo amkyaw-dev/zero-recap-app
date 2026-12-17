@@ -50,6 +50,58 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "videoFrame" -> {
+                    val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+                    val path = args["path"] as? String
+                    if (path.isNullOrEmpty()) {
+                        result.error("bad_args", "path is required", null)
+                    } else {
+                        executor.execute {
+                            try {
+                                val mmr = android.media.MediaMetadataRetriever()
+                                mmr.setDataSource(path)
+                                val durationMs = mmr.extractMetadata(
+                                    android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+                                )?.toLongOrNull() ?: 0L
+                                val frame = mmr.getFrameAtTime(
+                                    0,
+                                    android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                                )
+                                mmr.release()
+                                if (frame == null) {
+                                    Handler(Looper.getMainLooper()).post {
+                                        result.error("no_frame", "Could not read video frame", null)
+                                    }
+                                } else {
+                                    val out = java.io.File(
+                                        applicationContext.cacheDir,
+                                        "zero-recap-frame-${System.currentTimeMillis()}.jpg"
+                                    )
+                                    java.io.FileOutputStream(out).use { fos ->
+                                        frame.compress(
+                                            android.graphics.Bitmap.CompressFormat.JPEG,
+                                            88,
+                                            fos
+                                        )
+                                    }
+                                    frame.recycle()
+                                    Handler(Looper.getMainLooper()).post {
+                                        result.success(
+                                            mapOf(
+                                                "path" to out.absolutePath,
+                                                "durationMs" to durationMs
+                                            )
+                                        )
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Handler(Looper.getMainLooper()).post {
+                                    result.error("frame_failed", e.message ?: "frame failed", null)
+                                }
+                            }
+                        }
+                    }
+                }
                 "muxAudio" -> {
                     val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                     val videoPath = args["videoPath"] as? String

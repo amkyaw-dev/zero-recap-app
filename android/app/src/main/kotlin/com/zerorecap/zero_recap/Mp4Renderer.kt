@@ -2,10 +2,12 @@ package com.zerorecap.zero_recap
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.media.MediaCodec
@@ -69,6 +71,7 @@ object Mp4Renderer {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val pixels = IntArray(width * height)
+        val imageCache = HashMap<String, Bitmap?>()
 
         fun drain(waitForEos: Boolean) {
             while (true) {
@@ -123,7 +126,8 @@ object Mp4Renderer {
                     localT = localT,
                     cues = cues,
                     style = style,
-                    globalT = t
+                    globalT = t,
+                    imageCache = imageCache
                 )
                 bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
@@ -254,7 +258,8 @@ object Mp4Renderer {
         localT: Double,
         cues: List<Any>,
         style: Map<*, *>,
-        globalT: Double
+        globalT: Double,
+        imageCache: MutableMap<String, Bitmap?>
     ) {
         val bg1 = numberColor(scene["bg1"], 0xFF1A0C0A.toInt())
         val bg2 = numberColor(scene["bg2"], 0xFF3B1208.toInt())
@@ -284,6 +289,40 @@ object Mp4Renderer {
         paint.style = Paint.Style.FILL
         paint.color = accent
         canvas.drawCircle(cx, cy, minSide * 0.035f, paint)
+
+        // Uploaded scene still (image upload, or the frame extracted from an
+        // imported movie clip) - center-cropped to fill the frame.
+        val imagePath = (scene["image"] as? String)?.trim().orEmpty()
+        if (imagePath.isNotEmpty()) {
+            val still = if (imageCache.containsKey(imagePath)) {
+                imageCache[imagePath]
+            } else {
+                val decoded = try {
+                    BitmapFactory.decodeFile(imagePath)
+                } catch (e: Exception) {
+                    null
+                }
+                imageCache[imagePath] = decoded
+                decoded
+            }
+            if (still != null && still.width > 0 && still.height > 0) {
+                val imgAspect = still.width.toFloat() / still.height.toFloat()
+                val dstAspect = width.toFloat() / height.toFloat()
+                val src: Rect
+                if (imgAspect > dstAspect) {
+                    val w = (still.height * dstAspect).toInt().coerceAtLeast(1)
+                    val x = (still.width - w) / 2
+                    src = Rect(x, 0, x + w, still.height)
+                } else {
+                    val h = (still.width / dstAspect).toInt().coerceAtLeast(1)
+                    val y = (still.height - h) / 2
+                    src = Rect(0, y, still.width, y + h)
+                }
+                val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                imgPaint.alpha = 235
+                canvas.drawBitmap(still, src, Rect(0, 0, width, height), imgPaint)
+            }
+        }
 
         paint.color = withAlpha(bgTint, overlay.coerceIn(0f, 0.85f))
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)

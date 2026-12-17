@@ -13,8 +13,22 @@ import 'services/gemini_service.dart';
 import 'services/native_bridge.dart';
 import 'services/tts_service.dart';
 
+class BgJob {
+  BgJob({required this.id, required this.kind, required this.label});
+
+  final String id;
+  final String kind; // tts | scene
+  final String label;
+  String status = 'running'; // running | done | error
+  double progress = 0;
+  String message = '';
+
+  bool get isRunning => status == 'running';
+}
+
 class AppController extends ChangeNotifier {
   static const String _prefsKey = 'zero_recap_state_v2';
+  static const String naraV1 = 'nara_v1';
 
   final bool persist;
   AppData data = AppData();
@@ -23,6 +37,7 @@ class AppController extends ChangeNotifier {
   bool touch = false;
 
   final TtsService tts = TtsService();
+  final List<BgJob> jobs = [];
   List<TtsVoice> voices = [];
   String ttsVoiceName = '';
   double ttsRate = 0.5;
@@ -49,7 +64,15 @@ class AppController extends ChangeNotifier {
   ImageStyle get imageStyle => project.imageStyle;
   bool get isMyanmar => data.lang == 'my';
 
-  String t(String key, [Map<String, String>? vars]) => i18n.tr(data.lang, key, vars);
+  BgJob? get activeJob {
+    for (final job in jobs) {
+      if (job.isRunning) return job;
+    }
+    return null;
+  }
+
+  String t(String key, [Map<String, String>? vars]) =>
+      i18n.tr(data.lang, key, vars);
 
   Future<void> init() async {
     if (persist) {
@@ -89,8 +112,14 @@ class AppController extends ChangeNotifier {
 
   void setLang(String value) {
     data.lang = value == 'my' ? 'my' : 'en';
+    if (_isDemoProject(project))
+      data.project = Project.demo(myanmar: isMyanmar);
     _changed();
   }
+
+  bool _isDemoProject(Project p) =>
+      p.title == 'Midnight Heist — Recap' ||
+      p.title == 'သန်းခေါင်ယံ ခိုးယူမှု — Recap';
 
   void setTouch(bool value) {
     touch = value;
@@ -172,7 +201,8 @@ class AppController extends ChangeNotifier {
       if (project.scenes.isEmpty) {
         project.selectedId = '';
       } else {
-        final fallback = idx < project.scenes.length ? idx : project.scenes.length - 1;
+        final fallback =
+            idx < project.scenes.length ? idx : project.scenes.length - 1;
         project.selectedId = project.scenes[fallback].id;
       }
     }
@@ -245,8 +275,31 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
-  void setSceneVideo(String sceneId, String path, String name) {
-    updateScene(sceneId, (s) => s.copyWith(videoPath: path, videoName: name));
+  void setSceneVideo(
+    String sceneId,
+    String path,
+    String name, {
+    String? framePath,
+    double? durationSec,
+  }) {
+    updateScene(sceneId, (s) {
+      return Scene(
+        id: s.id,
+        title: s.title,
+        caption: s.caption,
+        duration: clampDuration(
+            durationSec != null && durationSec > 0 ? durationSec : s.duration),
+        transition: s.transition,
+        look: s.look,
+        videoPath: path,
+        videoName: name,
+        videoFramePath: framePath,
+        imagePath: null,
+        imageName: null,
+        narrationPath: s.narrationPath,
+        narrationName: s.narrationName,
+      );
+    });
   }
 
   void setSceneImage(String sceneId, String path, String name) {
@@ -267,7 +320,8 @@ class AppController extends ChangeNotifier {
     final maxEnd = scene?.duration ?? 4.0;
     final cue = Cue(
       start: double.parse(start.toStringAsFixed(1)),
-      end: double.parse((start + 3.0).clamp(start + 1.0, start + maxEnd).toStringAsFixed(1)),
+      end: double.parse(
+          (start + 3.0).clamp(start + 1.0, start + maxEnd).toStringAsFixed(1)),
       text: '',
     );
     project.subtitles.add(cue);
@@ -295,6 +349,123 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  // -------------------------------------------------------- background jobs
+
+  String _startJob(String kind, String label) {
+    final job = BgJob(id: uid(), kind: kind, label: label);
+    jobs.insert(0, job);
+    if (jobs.length > 8) jobs.removeRange(8, jobs.length);
+    notifyListeners();
+    return job.id;
+  }
+
+  void _updateJob(String id,
+      {double? progress, String? status, String? message}) {
+    BgJob? job;
+    for (final j in jobs) {
+      if (j.id == id) job = j;
+    }
+    if (job == null) return;
+    if (progress != null) job.progress = progress.clamp(0.0, 1.0);
+    if (status != null) job.status = status;
+    if (message != null) job.message = message;
+    notifyListeners();
+  }
+
+  void clearFinishedJobs() {
+    jobs.removeWhere((j) => !j.isRunning);
+    notifyListeners();
+  }
+
+  /// "Nara v1" narration: generates a voice track for [scene] in the
+  /// background so the user can keep navigating. Uses Gemini TTS when a key is
+  /// saved, otherwise falls back to the device voice.
+  Future<void> runNarrationJob(
+    Scene scene, {
+    bool deviceVoice = false,
+    String? langCode,
+  }) async {
+    final text = scene.caption.trim();
+    if (text.isEmpty) return;
+    final jobId = _startJob('tts', t('job.tts'));
+    _updateJob(jobId, progress: 0.15, message: t('job.thinking'));
+    try {
+      String wavPath = '';
+      if (!deviceVoice && data.geminiKey.trim().isNotEmpty) {
+        final result = await GeminiService.tts(
+          apiKey: data.geminiKey,
+          speaker: data.ttsSpeaker,
+          text: text,
+        );
+        _updateJob(jobId, progress: 0.8);
+        wavPath = await _writeTemp(
+          'zero-recap-narr-${scene.id}-${DateTime.now().millisecondsSinceEpoch}.wav',
+          result.wavBytes,
+        );
+      }
+      if (wavPath.isNotEmpty) {
+        updateScene(
+          scene.id,
+          (s) => s.copyWith(
+            narrationPath: wavPath,
+            narrationName: '${s.title} - Nara v1.wav',
+          ),
+        );
+      } else {
+        await speakText(text, uiLang: langCode ?? lang, rate: 0.55, pitch: 1.0);
+      }
+      _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
+    } catch (_) {
+      _updateJob(jobId, status: 'error', message: t('job.failed'));
+    }
+  }
+
+  /// "Nara sar" scene script: writes the scene beats for a [minutes] long
+  /// recap in the background. Uses Gemini when a key is saved and falls back
+  /// to the built-in scene planner.
+  Future<void> runSceneScriptJob(int minutes) async {
+    if (minutes <= 0) return;
+    final jobId = _startJob('scene', t('job.scene'));
+    _updateJob(jobId, progress: 0.15, message: t('job.thinking'));
+    List<Scene>? planned;
+    try {
+      final remote = await GeminiService.generateScenes(
+        apiKey: data.geminiKey,
+        model: data.geminiModel,
+        minutes: minutes,
+        lang: lang,
+      );
+      if (remote != null) {
+        final base = autoScenes(minutes, myanmar: isMyanmar);
+        final looks = kLooks.keys.toList();
+        planned = List.generate(remote.length, (i) {
+          final beat = remote[i];
+          final seed = base[i % base.length];
+          final title = (beat['title'] as String?)?.trim() ?? '';
+          final caption = (beat['caption'] as String?)?.trim() ?? '';
+          return Scene(
+            id: uid(),
+            title: title.isEmpty ? seed.title : title,
+            caption: caption.isEmpty ? seed.caption : caption,
+            duration: seed.duration,
+            transition: kTransitions[i % kTransitions.length],
+            look: looks[i % looks.length],
+          );
+        });
+      }
+    } catch (_) {
+      planned = null;
+    }
+    _updateJob(jobId, progress: 0.8);
+    final scenes = planned ?? autoScenes(minutes, myanmar: isMyanmar);
+    project.scenes = scenes;
+    project.selectedId = scenes.first.id;
+    project.autoScene = '$minutes';
+    project.subtitles = [];
+    _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
+    _changed();
+  }
+
   // ------------------------------------------------------------------- render
 
   Map<String, dynamic> buildRenderArgs() {
@@ -314,6 +485,7 @@ class AppController extends ChangeNotifier {
           'accent': colorToInt(look.accent),
           'text': colorToInt(look.text),
           'transition': s.transition,
+          'image': s.visualPath ?? '',
         };
       }).toList(),
       'cues': project.subtitles.map((c) => c.toJson()).toList(),
@@ -331,7 +503,8 @@ class AppController extends ChangeNotifier {
 
   Future<String?> renderProject({void Function(double)? onProgress}) async {
     if (project.scenes.isEmpty) return null;
-    final video = await NativeBridge.renderVideo(buildRenderArgs(), onProgress: onProgress);
+    final video = await NativeBridge.renderVideo(buildRenderArgs(),
+        onProgress: onProgress);
     if (video == null || project.audioPath == null) return video;
     return NativeBridge.muxAudio(
       videoPath: video,
@@ -534,6 +707,8 @@ class AppController extends ChangeNotifier {
   Future<String> readTtsCues() async {
     final cues = parseSubtitleText(ttsSrt);
     if (cues.isEmpty) return 'no-cues';
+    final jobId = _startJob('tts', t('job.tts'));
+    _updateJob(jobId, progress: 0.1, message: t('job.thinking'));
     await tts.stop();
     _readToken += 1;
     final token = _readToken;
@@ -542,16 +717,22 @@ class AppController extends ChangeNotifier {
     ttsWaitLabel = t('tts.waitingRead');
     ttsStatus = t('tts.waitingRead');
     notifyListeners();
+    var done = 0;
     for (final cue in cues) {
       if (!ttsReading || token != _readToken) break;
       await speakText(cue.text);
+      done += 1;
+      _updateJob(jobId, progress: done / cues.length * 0.9 + 0.1);
     }
     if (token == _readToken) {
       ttsReading = false;
       ttsWaiting = false;
       ttsStatus = t('tts.done');
       addTtsHistory(cues, cuesToSrt(cues));
+      _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
       notifyListeners();
+    } else {
+      _updateJob(jobId, status: 'error', message: t('job.failed'));
     }
     return 'ok';
   }
@@ -569,6 +750,7 @@ class AppController extends ChangeNotifier {
     final cues = parseSubtitleText(ttsSrt);
     if (cues.isEmpty) return 'no-cues';
     if (data.geminiKey.trim().isEmpty) return 'need-key';
+    final jobId = _startJob('tts', t('job.tts'));
     await tts.stop();
     ttsReading = false;
     _readToken += 1;
@@ -576,6 +758,7 @@ class AppController extends ChangeNotifier {
     ttsWaiting = true;
     ttsWaitLabel = t('tts.generatingAudio');
     ttsStatus = t('tts.generatingAudio');
+    _updateJob(jobId, progress: 0.2, message: t('job.thinking'));
     notifyListeners();
     try {
       final text = cues.map((c) => c.text).join(' ');
@@ -584,13 +767,18 @@ class AppController extends ChangeNotifier {
         speaker: data.ttsSpeaker,
         text: text,
       );
+      _updateJob(jobId, progress: 0.85);
       ttsAudioBytes = result.wavBytes;
-      ttsAudioPath = await _writeTemp('zero-recap-tts-${DateTime.now().millisecondsSinceEpoch}.wav', result.wavBytes);
+      ttsAudioPath = await _writeTemp(
+          'zero-recap-tts-${DateTime.now().millisecondsSinceEpoch}.wav',
+          result.wavBytes);
       addTtsHistory(cues, cuesToSrt(cues));
       ttsStatus = t('tts.done');
+      _updateJob(jobId, progress: 1, status: 'done', message: t('job.done'));
       return 'ok';
     } catch (_) {
       ttsStatus = t('toast.ttsFailed');
+      _updateJob(jobId, status: 'error', message: t('job.failed'));
       return 'failed';
     } finally {
       ttsGenerating = false;
@@ -653,7 +841,7 @@ class AppController extends ChangeNotifier {
   }
 
   void resetProject() {
-    data.project = Project.demo();
+    data.project = Project.demo(myanmar: isMyanmar);
     ttsSrt = '';
     data.ttsDraftSrt = '';
     ttsSrtInit = false;
@@ -688,7 +876,8 @@ class AppController extends ChangeNotifier {
 }
 
 class AppScope extends InheritedNotifier<AppController> {
-  const AppScope({super.key, required AppController controller, required super.child})
+  const AppScope(
+      {super.key, required AppController controller, required super.child})
       : super(notifier: controller);
 
   static AppController of(BuildContext context) {

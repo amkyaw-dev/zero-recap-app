@@ -10,7 +10,8 @@ class GeminiTtsResult {
 }
 
 class GeminiService {
-  static const String _base = 'https://generativelanguage.googleapis.com/v1beta/models';
+  static const String _base =
+      'https://generativelanguage.googleapis.com/v1beta/models';
 
   static Future<bool> testKey(String apiKey, String model) async {
     final key = apiKey.trim();
@@ -82,7 +83,9 @@ class GeminiService {
       final content = cand['content'];
       final parts = content is Map ? (content['parts'] as List? ?? []) : [];
       for (final p in parts) {
-        if (p is Map && p['inlineData'] is Map && (p['inlineData'] as Map)['data'] != null) {
+        if (p is Map &&
+            p['inlineData'] is Map &&
+            (p['inlineData'] as Map)['data'] != null) {
           audioPart = p['inlineData'] as Map;
           break;
         }
@@ -91,9 +94,82 @@ class GeminiService {
     if (audioPart == null) throw Exception('no-audio');
     final mime = (audioPart['mimeType'] as String?) ?? 'audio/L16;rate=24000';
     final rateMatch = RegExp(r'rate=(\d+)').firstMatch(mime);
-    final sampleRate = rateMatch != null ? int.parse(rateMatch.group(1)!) : 24000;
+    final sampleRate =
+        rateMatch != null ? int.parse(rateMatch.group(1)!) : 24000;
     final pcm = base64Decode(audioPart['data'] as String);
     return GeminiTtsResult(_pcm16ToWav(pcm, sampleRate, 1), 'audio/wav');
+  }
+
+  /// Scene/script drafting for "Nara sar": asks Gemini for a JSON list of
+  /// scene beats. Returns null on any failure so callers can fall back to the
+  /// built-in scene planner.
+  static Future<List<Map<String, dynamic>>?> generateScenes({
+    required String apiKey,
+    required String model,
+    required int minutes,
+    required String lang,
+  }) async {
+    final key = apiKey.trim();
+    if (key.isEmpty) return null;
+    final count = (minutes * 6).clamp(6, 60);
+    final langName = lang == 'my' ? 'Burmese (Myanmar)' : 'English';
+    final prompt = 'You are Nara sar, a movie recap scriptwriter. '
+        'Write $count scene beats for a $minutes minute movie recap in $langName. '
+        'Reply with ONLY a JSON array; each item is '
+        '{"title": "short scene title", "caption": "one or two sentence narration"}. '
+        'No markdown, no commentary.';
+    final url = Uri.parse(
+        '$_base/$model:generateContent?key=${Uri.encodeQueryComponent(key)}');
+    try {
+      final res = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'contents': [
+                {
+                  'parts': [
+                    {'text': prompt}
+                  ]
+                }
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 45));
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final candidates = (data['candidates'] as List?) ?? [];
+      if (candidates.isEmpty) return null;
+      final parts =
+          ((candidates.first as Map)['content'] as Map?)?['parts'] as List? ??
+              [];
+      final text = parts
+          .whereType<Map>()
+          .map((p) => p['text'])
+          .whereType<String>()
+          .join('\n')
+          .trim();
+      if (text.isEmpty) return null;
+      var body = text;
+      final fence = RegExp(r'```(?:json)?\s*([\s\S]*?)```').firstMatch(body);
+      if (fence != null) body = fence.group(1)!.trim();
+      final start = body.indexOf('[');
+      final end = body.lastIndexOf(']');
+      if (start < 0 || end <= start) return null;
+      final parsed = jsonDecode(body.substring(start, end + 1));
+      if (parsed is! List) return null;
+      final scenes = parsed
+          .whereType<Map>()
+          .map((m) => <String, dynamic>{
+                'title': '${m['title'] ?? ''}'.trim(),
+                'caption': '${m['caption'] ?? ''}'.trim(),
+              })
+          .where((m) => (m['title'] as String).isNotEmpty)
+          .toList();
+      return scenes.isEmpty ? null : scenes;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Uint8List _pcm16ToWav(Uint8List pcm, int sampleRate, int channels) {

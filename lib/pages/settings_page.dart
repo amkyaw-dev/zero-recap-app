@@ -58,7 +58,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(t('settings.languageDesc'),
-                        style: const TextStyle(color: AppColors.textDim, height: 1.5)),
+                        style: const TextStyle(
+                            color: AppColors.textDim, height: 1.5)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -101,7 +102,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               padding: const EdgeInsets.only(right: 8),
                               child: Text(t('settings.connected'),
                                   style: const TextStyle(
-                                      color: Color(0xFF7BE0A6), fontSize: 11.5)),
+                                      color: Color(0xFF7BE0A6),
+                                      fontSize: 11.5)),
                             ),
                           const Pill('Optional'),
                         ],
@@ -109,7 +111,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(t('settings.geminiDesc'),
-                        style: const TextStyle(color: AppColors.textDim, height: 1.5)),
+                        style: const TextStyle(
+                            color: AppColors.textDim, height: 1.5)),
                     const SizedBox(height: 12),
                     Labeled(
                       label: t('settings.apiKey'),
@@ -122,7 +125,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         onChanged: (v) {
                           ctrl.setGeminiKey(v);
-                          if (_testResult != null) setState(() => _testResult = null);
+                          if (_testResult != null)
+                            setState(() => _testResult = null);
                         },
                       ),
                     ),
@@ -134,9 +138,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: kGeminiModels.contains(ctrl.data.geminiModel)
-                                  ? ctrl.data.geminiModel
-                                  : kGeminiModels.first,
+                              value:
+                                  kGeminiModels.contains(ctrl.data.geminiModel)
+                                      ? ctrl.data.geminiModel
+                                      : kGeminiModels.first,
                               dropdownColor: AppColors.panelHi,
                               items: kGeminiModels
                                   .map((m) => DropdownMenuItem(
@@ -146,7 +151,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
-                                              fontFamily: 'PlexMono', fontSize: 12),
+                                              fontFamily: 'PlexMono',
+                                              fontSize: 12),
                                         ),
                                       ))
                                   .toList(),
@@ -173,10 +179,14 @@ class _SettingsPageState extends State<SettingsPage> {
                                     });
                                     showAppToast(
                                       context,
-                                      ok ? t('settings.connected') : t('settings.failed'),
+                                      ok
+                                          ? t('settings.connected')
+                                          : t('settings.failed'),
                                     );
                                   },
-                            child: Text(_testing ? t('settings.testing') : t('settings.test')),
+                            child: Text(_testing
+                                ? t('settings.testing')
+                                : t('settings.test')),
                           ),
                         ],
                       ),
@@ -288,13 +298,15 @@ class _SettingsPageState extends State<SettingsPage> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Pill('v2.0.0 · Flutter + Kotlin'),
-                        const SizedBox(width: 8),
+                        const Pill('v2.1.0 · Flutter + Kotlin'),
                         Pill(t('settings.storage')),
-                        const Spacer(),
-                        MonoLabel('${ctrl.project.scenes.length} ${t('common.scenes')}'),
+                        MonoLabel(
+                            '${ctrl.project.scenes.length} ${t('common.scenes')}'),
                       ],
                     ),
                   ],
@@ -337,7 +349,8 @@ class _LangCard extends StatelessWidget {
             color: selected ? AppColors.accent : AppColors.line,
             width: selected ? 1.4 : 1,
           ),
-          color: selected ? AppColors.accent.withOpacity(0.08) : AppColors.panelHi,
+          color:
+              selected ? AppColors.accent.withOpacity(0.08) : AppColors.panelHi,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,7 +365,9 @@ class _LangCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(native, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            Text(native,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 2),
             MonoLabel(caption, size: 9.5),
           ],
@@ -400,7 +415,8 @@ class _AboutTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               body,
-              style: const TextStyle(color: AppColors.textDim, height: 1.6, fontSize: 13.5),
+              style: const TextStyle(
+                  color: AppColors.textDim, height: 1.6, fontSize: 13.5),
             ),
           ),
         ],
