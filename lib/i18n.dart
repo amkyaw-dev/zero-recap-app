@@ -96,6 +96,7 @@ const Map<String, String> kStringsEn = {
   'editor.format': 'Output',
   'editor.wraps': 'Write the caption for this scene…',
   'editor.liveBox': 'Movie Live Box',
+  'editor.models': 'Models',
   'editor.touch': 'Touch screen',
   'editor.tools': 'Stream Editing Tools',
   'editor.upload': 'Upload',
@@ -206,7 +207,7 @@ const Map<String, String> kStringsEn = {
       'Gemini is separate from Nara models. It uses your Gemini API key and sends the script to Google.',
   'tts.deviceSection': 'Device voice (offline)',
   'tts.naraVoice': 'Nara v1 voice',
-  'tts.naraSpeaker': 'single speaker',
+  'tts.naraSpeaker': '4 Burmese/English voices',
   'tts.naraVoiceNone':
       'No Nara v1 voice installed yet. Download one in Settings → Nara ONNX models.',
   'tts.read': 'Read',
@@ -227,7 +228,7 @@ const Map<String, String> kStringsEn = {
       '1\n00:00:00,000 --> 00:00:03,000\nAt midnight, the city hummed with secrets.',
   'tts.plainNote': 'Plain text lines become timed cues automatically.',
   'tts.engineNote':
-      'Nara v1 uses the Piper ONNX voice downloaded to this phone. Gemini TTS is a separate path that needs a Gemini key.',
+      'Nara v1 uses the Nara Mini v1 ONNX voice (Shoon, Thazin, Ko Banyar, Htet Myat) downloaded to this phone. Gemini TTS is a separate path that needs a Gemini key.',
   'tts.noCues': 'No cues yet. Type SRT or plain text above.',
   'tts.cues': 'cues',
   'settings.eyebrow': 'Preferences',
@@ -333,7 +334,7 @@ const Map<String, String> kStringsEn = {
   'editor.scenesTimeline': 'Scenes & timeline',
   'editor.naraSarSrt': 'Nara sar · Movie → SRT',
   'editor.naraSarSrtHint':
-      'Transcribes the movie audio into SRT subtitles on this phone with the Whisper ONNX model.',
+      'Transcribes the movie audio into SRT subtitles on this phone with the Nara SAR ONNX model.',
   'editor.naraSarSrtHintModel':
       'Download the Nara sar ONNX model in Settings to transcribe movie audio on this phone.',
   'editor.naraSarShort': 'Nara sar',
@@ -361,7 +362,7 @@ const Map<String, String> kStringsEn = {
   'job.noSpeech': 'No speech found',
   'models.title': 'Nara ONNX models',
   'models.note':
-      'Download once, then Nara runs on the phone — no cloud needed.',
+      'Download once, then Nara runs fully on the phone — no cloud. Burmese + English narration and subtitles.',
   'models.download': 'Download',
   'models.delete': 'Delete',
   'models.installed': 'Installed',
@@ -375,7 +376,7 @@ const Map<String, String> kStringsEn = {
   'models.ready': 'On the phone',
   'tts.savedAudio': 'Saved to scene with Nara v1 narration',
   'tts.engineOnnx':
-      'Nara v1 runs on the phone with the downloaded Piper ONNX voice.',
+      'Nara v1 runs on the phone with the downloaded Nara Mini v1 ONNX voice.',
 };
 
 const Map<String, String> kStringsMy = {
@@ -475,6 +476,7 @@ const Map<String, String> kStringsMy = {
   'editor.format': 'ထွက်ရှိမှု',
   'editor.wraps': 'ဤမြင်ကွင်းအတွက် စာတန်း ရေးပါ…',
   'editor.liveBox': 'ရုပ်ရှင် Live Box',
+  'editor.models': 'မော်ဒယ်များ',
   'editor.touch': 'ထိတို့မျက်နှာပြင်',
   'editor.tools': 'စထရိမ် တည်းဖြတ်ကိရိယာများ',
   'editor.upload': 'တင်သွင်းရန်',
@@ -586,7 +588,7 @@ const Map<String, String> kStringsMy = {
       'Gemini သည် Nara model များနှင့် သီးခြားဖြစ်သည်။ သင့် Gemini API key ကိုသုံးပြီး စာသားကို Google သို့ ပို့သည်။',
   'tts.deviceSection': 'စက် အသံ (offline)',
   'tts.naraVoice': 'Nara v1 အသံ',
-  'tts.naraSpeaker': 'အသံတစ်ခုတည်း',
+  'tts.naraSpeaker': 'မြန်မာ/အင်္ဂလိပ် အသံ ၄ ခု',
   'tts.naraVoiceNone':
       'Nara v1 အသံ မရှိသေးပါ။ Settings → Nara ONNX models မှာ download လုပ်ပါ။',
   'tts.read': 'ဖတ်ပြရန်',
@@ -611,7 +613,7 @@ const Map<String, String> kStringsMy = {
       'စာတန်း မရှိသေးပါ။ အပေါ်တွင် SRT သို့မဟုတ် ရိုးရိုးစာသား ရေးပါ။',
   'tts.cues': 'စာတန်း',
   'tts.engineNote':
-      'Nara v1 သည် download လုပ်ထားတဲ့ Piper ONNX အသံနဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။ Gemini TTS သည် Gemini key လိုအပ်တဲ့ သီးခြားလမ်းကြောင်း ဖြစ်သည်။',
+      'Nara v1 သည် download လုပ်ထားတဲ့ Nara Mini v1 ONNX အသံ (ရွှန်း၊ သဇင်၊ ကိုဗညား၊ ထက်မြတ်) နဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။ Gemini TTS သည် Gemini key လိုအပ်တဲ့ သီးခြားလမ်းကြောင်း ဖြစ်သည်။',
   'settings.eyebrow': 'ရွေးချယ်မှုများ',
   'settings.title1': 'သင့်ပုံစံဖြစ်အောင် ',
   'settings.title2': 'ပြင်ဆင်ပါ။',
@@ -718,7 +720,7 @@ const Map<String, String> kStringsMy = {
   'editor.scenesTimeline': 'မြင်ကွင်းများနှင့် Timeline',
   'editor.naraSarSrt': 'Nara sar · ရုပ်ရှင် → SRT',
   'editor.naraSarSrtHint':
-      'ရုပ်ရှင်ထဲက အသံကို Whisper ONNX နဲ့ ဖုန်းပေါ်မှာတင် စာသားထုတ်ပြီး SRT ထုတ်ပေးသည်။',
+      'ရုပ်ရှင်ထဲက အသံကို Nara SAR ONNX နဲ့ ဖုန်းပေါ်မှာတင် စာသားထုတ်ပြီး SRT ထုတ်ပေးသည်။',
   'editor.naraSarSrtHintModel':
       'ရုပ်ရှင်အသံ စာသားထုတ်ရန် Settings မှာ Nara sar ONNX model ကို download လုပ်ပါ။',
   'editor.naraSarShort': 'Nara sar',
@@ -746,7 +748,7 @@ const Map<String, String> kStringsMy = {
   'job.noSpeech': 'စကားပြော မတွေ့ပါ',
   'models.title': 'Nara ONNX model များ',
   'models.note':
-      'တစ်ခါ download လုပ်ပြီးရင် Nara က ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည် — cloud မလိုပါ။',
+      'တစ်ခါ download လုပ်ပြီးရင် Nara က ဖုန်းပေါ်မှာတင် အပြည့်အဝ အလုပ်လုပ်သည် — cloud မလိုပါ။ မြန်မာ + အင်္ဂလိပ် အသံနဲ့ စာတန်း။',
   'models.download': 'Download',
   'models.delete': 'ဖျက်ရန်',
   'models.installed': 'ထည့်ထားပြီး',
@@ -760,7 +762,7 @@ const Map<String, String> kStringsMy = {
   'models.ready': 'ဖုန်းပေါ်တွင် အသင့်',
   'tts.savedAudio': 'Nara v1 အသံနဲ့အတူ မြင်ကွင်းသို့ သိမ်းပြီး',
   'tts.engineOnnx':
-      'Nara v1 က download လုပ်ထားတဲ့ Piper ONNX အသံနဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။',
+      'Nara v1 က download လုပ်ထားတဲ့ Nara Mini v1 ONNX အသံနဲ့ ဖုန်းပေါ်မှာတင် အလုပ်လုပ်သည်။',
 };
 
 String tr(String lang, String key, [Map<String, String>? vars]) {

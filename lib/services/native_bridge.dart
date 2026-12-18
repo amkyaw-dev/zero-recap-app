@@ -72,7 +72,7 @@ class NativeBridge {
   }
 
   /// Decodes the audio track of a media file to 16 kHz mono PCM16 with
-  /// MediaExtractor + MediaCodec, for the on-device Nara sar Whisper model.
+  /// MediaExtractor + MediaCodec, for the on-device Nara sar model.
   /// Returns `{path, sampleRate}` or null when the native side is unavailable.
   static Future<Map<String, dynamic>?> decodePcm16k(String sourcePath) async {
     try {

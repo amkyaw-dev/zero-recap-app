@@ -1,7 +1,7 @@
 name: zero_recap
 description: "Zero Recap — Movie Recap Studio. Flutter + Kotlin Android application."
 publish_to: 'none'
-version: 2.2.0+5
+version: 2.2.1+6
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -18,8 +18,8 @@ dependencies:
   http: ^1.2.2
   audioplayers: ^6.1.0
   path_provider: ^2.1.4
-  sherpa_onnx: ^2.0.4
-  archive: ^4.7.1
+  onnxruntime: ^1.4.1
+  ffi: ^2.0.1
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +28,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/nara/frontend/lexicon_exceptions.tsv
+    - assets/nara/frontend/mined_rules.tsv
+    - assets/nara/frontend/NARA_MINI_V1_LICENSE.txt
+    - assets/nara/frontend/NARA_MINI_V1_NOTICE.txt
+    - assets/nara/frontend/NARA_SAR_LICENSE.txt
+    - assets/nara/frontend/NARA_SAR_NOTICE.txt
   fonts:
     - family: Fraunces
       fonts:

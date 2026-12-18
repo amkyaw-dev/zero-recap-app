@@ -127,7 +127,8 @@ class ScenePainter extends CustomPainter {
       canvas.clipRect(Rect.fromLTWH(0, 0, size.width * wipe, size.height));
     }
     if (opacity < 1) {
-      canvas.saveLayer(rect, Paint()..color = Colors.white.withOpacity(opacity));
+      canvas.saveLayer(
+          rect, Paint()..color = Colors.white.withOpacity(opacity));
     }
     canvas.save();
     canvas.translate(size.width / 2 + dx, size.height / 2 + dy);
@@ -175,7 +176,8 @@ class ScenePainter extends CustomPainter {
     // Title.
     final title = scene.title.trim();
     if (title.isNotEmpty) {
-      final titleSize = (style.titleSize * scaleUnit).clamp(18.0, size.width * 0.11);
+      final titleSize =
+          (style.titleSize * scaleUnit).clamp(18.0, size.width * 0.11);
       final tp = TextPainter(
         text: TextSpan(
           text: title,
@@ -201,7 +203,8 @@ class ScenePainter extends CustomPainter {
     // Caption / live subtitle card.
     final cardText = (subtitleText ?? scene.caption).trim();
     if (cardText.isNotEmpty) {
-      final subSize = (style.subtitleSize * scaleUnit).clamp(13.0, size.width * 0.045);
+      final subSize =
+          (style.subtitleSize * scaleUnit).clamp(13.0, size.width * 0.045);
       final tp = TextPainter(
         text: TextSpan(
           text: cardText,
@@ -223,7 +226,8 @@ class ScenePainter extends CustomPainter {
         tp.width + pad * 2 + size.width * 0.012,
         tp.height + pad * 2,
       );
-      final rr = RRect.fromRectAndRadius(cardRect, Radius.circular(size.width * 0.012));
+      final rr = RRect.fromRectAndRadius(
+          cardRect, Radius.circular(size.width * 0.012));
       canvas.drawRRect(
         rr,
         Paint()
@@ -240,7 +244,8 @@ class ScenePainter extends CustomPainter {
         );
       }
       canvas.drawRect(
-        Rect.fromLTWH(cardRect.left, cardRect.top, size.width * 0.004, cardRect.height),
+        Rect.fromLTWH(
+            cardRect.left, cardRect.top, size.width * 0.004, cardRect.height),
         Paint()..color = look.accent,
       );
       tp.paint(
@@ -254,7 +259,8 @@ class ScenePainter extends CustomPainter {
 
     // Flash overlay.
     if (flash > 0.01) {
-      canvas.drawRect(rect, Paint()..color = Colors.white.withOpacity(flash * 0.6));
+      canvas.drawRect(
+          rect, Paint()..color = Colors.white.withOpacity(flash * 0.6));
     }
 
     // Chrome: badges + progress.
@@ -277,10 +283,10 @@ class ScenePainter extends CustomPainter {
         ..color = look.text.withOpacity(0.18)
         ..strokeWidth = math.max(2.0, size.height * 0.006)
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(barLeft, barY), Offset(barLeft + barWidth, barY), barPaint);
-      final progress = scene.duration <= 0
-          ? 0.0
-          : (localT / scene.duration).clamp(0.0, 1.0);
+      canvas.drawLine(
+          Offset(barLeft, barY), Offset(barLeft + barWidth, barY), barPaint);
+      final progress =
+          scene.duration <= 0 ? 0.0 : (localT / scene.duration).clamp(0.0, 1.0);
       canvas.drawLine(
         Offset(barLeft, barY),
         Offset(barLeft + barWidth * progress, barY),
@@ -324,10 +330,12 @@ class ScenePainter extends CustomPainter {
     Rect cropSrc = src;
     if (imgAspect > dstAspect) {
       final w = image.height * dstAspect;
-      cropSrc = Rect.fromLTWH((image.width - w) / 2, 0, w, image.height.toDouble());
+      cropSrc =
+          Rect.fromLTWH((image.width - w) / 2, 0, w, image.height.toDouble());
     } else {
       final h = image.width / dstAspect;
-      cropSrc = Rect.fromLTWH(0, (image.height - h) / 2, image.width.toDouble(), h);
+      cropSrc =
+          Rect.fromLTWH(0, (image.height - h) / 2, image.width.toDouble(), h);
     }
 
     canvas.save();
@@ -345,7 +353,8 @@ class ScenePainter extends CustomPainter {
       image,
       cropSrc,
       dst,
-      Paint()..color = Colors.white.withOpacity(imageStyle.opacity.clamp(0.05, 1.0)),
+      Paint()
+        ..color = Colors.white.withOpacity(imageStyle.opacity.clamp(0.05, 1.0)),
     );
     canvas.restore();
 
@@ -354,7 +363,8 @@ class ScenePainter extends CustomPainter {
         rrect,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = imageStyle.borderWidth * (size.width / 1280).clamp(0.6, 2.5)
+          ..strokeWidth =
+              imageStyle.borderWidth * (size.width / 1280).clamp(0.6, 2.5)
           ..color = imageStyle.borderColor,
       );
     }
@@ -390,7 +400,8 @@ class ScenePainter extends CustomPainter {
         Paint()..color = color,
       );
     }
-    tp.paint(canvas, Offset(alignRight ? x : anchor.dx + fontSize * 1.1, anchor.dy));
+    tp.paint(
+        canvas, Offset(alignRight ? x : anchor.dx + fontSize * 1.1, anchor.dy));
   }
 
   @override
@@ -435,7 +446,8 @@ class SceneStage extends StatelessWidget {
                 alignment: Alignment.center,
                 child: const Text(
                   '0 / 0',
-                  style: TextStyle(fontFamily: 'PlexMono', color: AppColors.textFaint),
+                  style: TextStyle(
+                      fontFamily: 'PlexMono', color: AppColors.textFaint),
                 ),
               )
             : CustomPaint(

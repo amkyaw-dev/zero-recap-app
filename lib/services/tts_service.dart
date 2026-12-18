@@ -78,8 +78,11 @@ class TtsService {
         if (!completer.isCompleted) completer.complete();
       });
       await tts.speak(text);
-      final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
-      final estimate = (words * 460 / rate.clamp(0.5, 2.0)).clamp(4000, 60000).toInt() + 3000;
+      final words =
+          text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+      final estimate =
+          (words * 460 / rate.clamp(0.5, 2.0)).clamp(4000, 60000).toInt() +
+              3000;
       Timer(Duration(milliseconds: estimate), () {
         if (!completer.isCompleted) completer.complete();
       });

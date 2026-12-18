@@ -195,10 +195,11 @@ class _EditorPageState extends State<EditorPage> {
     if (picked == null) return;
     final scene = _ensureScene(ctrl);
     if (scene == null) return;
+    final stored = await FileService.persist(picked);
     String? framePath;
     double? durationSec;
     try {
-      final info = await NativeBridge.extractVideoFrame(picked.path);
+      final info = await NativeBridge.extractVideoFrame(stored);
       if (info != null) {
         final path = info['path'];
         if (path is String && path.isNotEmpty) framePath = path;
@@ -208,7 +209,7 @@ class _EditorPageState extends State<EditorPage> {
     } catch (_) {}
     ctrl.setSceneVideo(
       scene.id,
-      picked.path,
+      stored,
       picked.name,
       framePath: framePath,
       durationSec: durationSec,
@@ -224,7 +225,8 @@ class _EditorPageState extends State<EditorPage> {
     if (picked == null) return;
     final scene = _ensureScene(ctrl);
     if (scene == null) return;
-    ctrl.setSceneImage(scene.id, picked.path, picked.name);
+    final stored = await FileService.persist(picked);
+    ctrl.setSceneImage(scene.id, stored, picked.name);
     if (mounted) {
       showAppToast(context, ctrl.t('toast.imageAdded'));
       setState(() {});
@@ -234,7 +236,8 @@ class _EditorPageState extends State<EditorPage> {
   Future<void> _uploadAudio(AppController ctrl) async {
     final picked = await FileService.pickAudio();
     if (picked == null) return;
-    ctrl.setProjectAudio(picked.path, picked.name);
+    final stored = await FileService.persist(picked);
+    ctrl.setProjectAudio(stored, picked.name);
     if (mounted) showAppToast(context, ctrl.t('toast.audioAdded'));
   }
 
@@ -262,10 +265,6 @@ class _EditorPageState extends State<EditorPage> {
     if (_ttsEngine != 'browser') {
       if (!ctrl.naraV1ModelReady) {
         showAppToast(context, ctrl.t('toast.ttsNeedModel'));
-        return;
-      }
-      if (!ctrl.canSpeakLocally(scene.caption)) {
-        showAppToast(context, ctrl.t('toast.ttsEnglishOnly'));
         return;
       }
     }

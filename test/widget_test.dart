@@ -205,6 +205,7 @@ void main() {
     expect(find.byKey(const Key('dock-image')), findsOneWidget);
     expect(find.byKey(const Key('dock-subs')), findsOneWidget);
     expect(find.byKey(const Key('dock-generate')), findsOneWidget);
+    expect(find.byKey(const Key('livebox-models-btn')), findsOneWidget);
 
     // Scenes + timeline live inside a collapsed dropdown on the Studio page.
     expect(find.byKey(const Key('scenes-dropdown')), findsOneWidget);
@@ -232,6 +233,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('pic.png'), findsOneWidget);
 
+    // The live box stays pinned at the top while the panels below scroll.
+    final boxTop = tester.getTopLeft(find.byKey(const Key('live-box'))).dy;
+    await tester.drag(
+        find.byKey(const Key('scenes-dropdown')), const Offset(0, -200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('live-box')), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('live-box'))).dy, boxTop);
+
     final jobFuture = ctrl.runSceneScriptJob(1);
     await tester.pump();
     expect(find.byKey(const Key('bg-job-strip')), findsOneWidget);
@@ -253,6 +262,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(ctrl.tab, 4);
     expect(find.byKey(const Key('gemini-key-field')), findsOneWidget);
+    // Nara ONNX voices are listed and downloadable.
+    expect(find.textContaining('Shoon'), findsWidgets);
+    expect(find.textContaining('Thazin'), findsWidgets);
+    expect(find.textContaining('Ko Banyar'), findsWidgets);
+    expect(find.textContaining('Htet Myat'), findsWidgets);
+    expect(find.textContaining('Nara sar'), findsWidgets);
+    expect(find.byKey(const Key('model-download-nara_sar')),
+        findsOneWidget);
 
     ctrl.setLang('my');
     await tester.pump(const Duration(milliseconds: 200));

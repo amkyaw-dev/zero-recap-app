@@ -52,3 +52,30 @@ flutter build apk --release
   (fonts loaded in `setUpAll`); copy PNGs to `screenshots/`, delete harness after.
 - Do not construct `AudioPlayer` eagerly in widget state (throws
   MissingPluginException in tests); create it lazily on first playback.
+## Nara ONNX models (real, on-device)
+- Models downloaded from Hugging Face direct files into `<documents>/NaraModels/<id>/`
+  (no zip): `nara_models.dart` has `NaraModelFile`/`NaraModelSpec`/catalog with
+  HTTP Range resume `NaraModels.download()`. No archive/sherpa dependency.
+- TTS (Nara Mini v1, 4 voices shoon/thazin/ko-banyar/htet-myat): each voice is 3
+  files `encoder.onnx` (78 MB) + `decoder.onnx` (112 MB) + `voice.json` from
+  `YeeNyunn/nara-mini-v1/onnx/<voice>/`. Engine: `onnxruntime` Flutter plugin
+  v1.4.1 (bundles libonnxruntime.so; Android minSdk 21 < app's 24). Pipeline in
+  `nara_onnx.dart`: text → `nara_frontend.dart` (G2P) → tokens → style picked by
+  `argmin(|centers - token count|)` → encoder(tokens[1,N] int64, style[1,256]) →
+  durations/prosody/text → decoder → audio float32 @24000 Hz → WAV.
+  Reference parity verified: `test/nara_tts_probe_test.dart` (84000 samples =
+  Python). `synthesizeToWav` inserts 4800 samples silence between sentence pieces.
+- ASR (Nara sar, from `YeeNyunn/nara-sar`): `sar.json` + `language.lm` (84 MB,
+  `NARALM01` custom format: header json at offset 12, then 6 blocks big-endian
+  (`keyWidth` 1) key+2 floats) + `onnx/acoustic.onnx` (366 MB, int8 logits per
+  frame \~50 Hz). Dart port of `sar_decoder.py`: CTC prefix beam (beam=16,
+  topk=10, alpha=0.6) + syllable gate; verified byte-identical to Python in
+  `test/nara_sar_probe_test.dart`. Uses `OrtValueTensor.createTensorWithDataList`
+  on frame slices (avoid createTensorFromList for big tensors).
+- KT notes: `_run` outputs null → all outputs; release inputs + outputs in
+  finally; LM binary search compare must be byte-big-endian and low/high branch
+  order is `cmp<0 → high=middle`, `cmp>0 → low=middle+1`.
+- Setting a TTS voice: `NaraModels.voiceShoon/Thazin/Kobanyar/Htetmyat`; state
+  `setNaraVoice(id)`; default `data.naraVoiceId = 'nara_v1_shoon'`.
+- Tests need the model files under /tmp (probe tests `markTestSkipped` otherwise);
+  frontend parity test is self-contained via bundled TSV assets.

@@ -45,22 +45,36 @@ Widget _editorBuild(_EditorPageState st, AppController ctrl) {
   final res = resolutionById(p.resolutionId);
   final aspect = res.width / res.height;
 
-  return Stack(
-    children: [
-      SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 132),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _liveBoxWidget(st, ctrl, scene, activeIndex, localT, total,
-                currentCue, aspect),
-            const SizedBox(height: 12),
-            _stdPanels(st, ctrl, scene),
-          ],
-        ),
-      ),
-      _editorDock(st, ctrl),
-    ],
+  return LayoutBuilder(
+    builder: (context, box) {
+      final maxLive = (box.maxHeight * 0.56).clamp(220.0, 560.0);
+      return Stack(
+        children: [
+          Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxLive),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: _liveBoxWidget(st, ctrl, scene, activeIndex, localT,
+                      total, currentCue, aspect),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 132),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_stdPanels(st, ctrl, scene)],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _editorDock(st, ctrl),
+        ],
+      );
+    },
   );
 }
 
@@ -99,7 +113,22 @@ Widget _liveBoxWidget(
               child: MonoLabel(t('editor.liveBox'),
                   color: AppColors.text, ellipsize: true),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
+            OutlinedButton(
+              key: const Key('livebox-models-btn'),
+              onPressed: () => ctrl.setTab(4),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accentHi,
+                side: const BorderSide(color: AppColors.line),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: Text(t('editor.models'),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 11)),
+            ),
+            const SizedBox(width: 6),
             OutlinedButton(
               key: const Key('touch-btn'),
               onPressed: ctrl.toggleTouch,
@@ -148,63 +177,72 @@ Widget _liveBoxWidget(
           ],
         ),
         const SizedBox(height: 10),
-        GestureDetector(
-          onHorizontalDragEnd: (details) {
-            final v = details.primaryVelocity ?? 0;
-            if (v < -220) st._gotoScene(ctrl, index + 1);
-            if (v > 220) st._gotoScene(ctrl, index - 1);
-          },
-          child: Stack(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF050608),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.lineSoft),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: SceneStage(
-                  scene: scene,
-                  style: ctrl.style,
-                  imageStyle: ctrl.imageStyle,
-                  localT: localT,
-                  sceneIndex: stageIndex,
-                  sceneCount: p.activeScenes.isEmpty
-                      ? p.scenes.length
-                      : p.activeScenes.length,
-                  subtitleText: currentCue?.text,
-                  image: st._image,
-                  aspectRatio: aspect,
+        LayoutBuilder(builder: (context, stageBox) {
+          final w = stageBox.maxWidth.isFinite ? stageBox.maxWidth : 320.0;
+          final h = (w / aspect).clamp(150.0, 215.0);
+          return Center(
+            child: SizedBox(
+              height: h,
+              child: GestureDetector(
+                onHorizontalDragEnd: (details) {
+                  final v = details.primaryVelocity ?? 0;
+                  if (v < -220) st._gotoScene(ctrl, index + 1);
+                  if (v > 220) st._gotoScene(ctrl, index - 1);
+                },
+                child: Stack(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF050608),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.lineSoft),
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: SceneStage(
+                        scene: scene,
+                        style: ctrl.style,
+                        imageStyle: ctrl.imageStyle,
+                        localT: localT,
+                        sceneIndex: stageIndex,
+                        sceneCount: p.activeScenes.isEmpty
+                            ? p.scenes.length
+                            : p.activeScenes.length,
+                        subtitleText: currentCue?.text,
+                        image: st._image,
+                        aspectRatio: aspect,
+                      ),
+                    ),
+                    if (scene != null && !scene.enabled)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          key: const Key('live-box-off'),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCC050608),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFFF8A70)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.visibility_off_outlined,
+                                  size: 13, color: Color(0xFFFFB4A1)),
+                              const SizedBox(width: 5),
+                              MonoLabel(t('editor.sceneOff'),
+                                  color: const Color(0xFFFFB4A1), size: 10),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (scene != null && !scene.enabled)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    key: const Key('live-box-off'),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xCC050608),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFF8A70)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.visibility_off_outlined,
-                            size: 13, color: Color(0xFFFFB4A1)),
-                        const SizedBox(width: 5),
-                        MonoLabel(t('editor.sceneOff'),
-                            color: const Color(0xFFFFB4A1), size: 10),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+            ),
+          );
+        }),
         if (p.scenes.isEmpty) ...[
           const SizedBox(height: 8),
           Text(

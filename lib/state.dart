@@ -110,9 +110,9 @@ class AppController extends ChangeNotifier {
     super.dispose();
   }
 
-  bool get naraSarModelReady => naraModels.isInstalled(NaraModels.whisperId);
+  bool get naraSarModelReady => naraModels.isInstalled(NaraModels.sarId);
   bool get naraV1ModelReady => naraModels.isInstalled(data.naraVoiceId);
-  List<NaraModelSpec> get naraV1Voices => NaraModels.piperCatalog;
+  List<NaraModelSpec> get naraV1Voices => NaraModels.ttsCatalog;
   String get naraVoiceId => data.naraVoiceId;
 
   void setNaraVoice(String id) {
@@ -130,8 +130,8 @@ class AppController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Downloads a Nara ONNX bundle (Whisper for Nara sar, Piper for Nara v1)
-  /// and reports progress through [modelProgress] while it runs.
+  /// Downloads a Nara ONNX bundle (Nara SAR for transcription, Nara v1 for
+  /// narration) and reports progress through [modelProgress] while it runs.
   Future<bool> downloadNaraModel(String id) async {
     final spec = NaraModels.specFor(id);
     if (spec == null || modelDownloading.contains(id)) return false;
@@ -465,8 +465,8 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Nara v1" narration: speaks [scene]'s caption with the on-device Piper
-  /// ONNX model when [deviceVoice] is false, or with the device TTS voice
+  /// "Nara v1" narration: speaks [scene]'s caption with the on-device Nara
+  /// Mini v1 ONNX model when [deviceVoice] is false, or with the device TTS voice
   /// when it is true. Gemini is never used here.
   Future<void> runNarrationJob(
     Scene scene, {
@@ -479,21 +479,20 @@ class AppController extends ChangeNotifier {
     _updateJob(jobId, progress: 0.1, message: t('job.thinking'));
     try {
       if (!deviceVoice) {
-        PiperPaths? piper;
+        NaraVoicePaths? voice;
         try {
-          piper = await naraModels.piperPaths(data.naraVoiceId);
+          voice = await naraModels.voicePaths(data.naraVoiceId);
         } catch (_) {
-          piper = null;
+          voice = null;
         }
-        if (piper == null || !NaraOnnx.canSpeakLocally(text)) {
+        if (voice == null) {
           _updateJob(jobId, status: 'error', message: t('models.notInstalled'));
           return;
         }
         _updateJob(jobId, progress: 0.35, message: t('job.speaking'));
         final wav = await NaraOnnx.synthesizeToWav(
           text: text,
-          paths: piper,
-          speed: 0.92,
+          paths: voice,
           onProgress: (p) => _updateJob(jobId, progress: 0.35 + p * 0.55),
         );
         if (wav == null || wav.isEmpty) {
@@ -586,18 +585,18 @@ class AppController extends ChangeNotifier {
 
   /// "Nara sar" transcription: pulls the audio out of the movie and writes
   /// SRT cues into the project subtitles. Runs fully on the phone with the
-  /// downloaded Whisper ONNX model (Gemini is a separate path and never
+  /// downloaded Nara SAR model (Gemini is a separate path and never
   /// substitutes for the Nara model).
   Future<String> runTranscribeJob() async {
     final source = transcribeSource();
     if (source == null) return 'no-media';
-    WhisperPaths? localPaths;
+    NaraSarPaths? sar;
     try {
-      localPaths = await naraModels.whisperPaths();
+      sar = await naraModels.sarPaths();
     } catch (_) {
-      localPaths = null;
+      sar = null;
     }
-    if (localPaths == null) return 'need-model';
+    if (sar == null) return 'need-model';
     final jobId = _startJob('subs', t('job.transcribe'));
     _updateJob(jobId, progress: 0.05, message: t('job.extracting'));
     try {
@@ -610,7 +609,7 @@ class AppController extends ChangeNotifier {
           _updateJob(jobId, progress: 0.15, message: t('job.transcribing'));
           raw = await NaraOnnx.transcribePcm(
             pcmPath: pcmPath,
-            paths: localPaths,
+            paths: sar,
             lang: lang,
             onProgress: (p) => _updateJob(jobId, progress: 0.15 + p * 0.8),
           );
@@ -941,8 +940,8 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Speaks [text] with the downloaded Nara v1 Piper ONNX model.
-  bool canSpeakLocally(String text) => NaraOnnx.canSpeakLocally(text);
+  /// Speaks [text] with the downloaded Nara v1 ONNX voice.
+  bool canSpeakLocally(String text) => true;
 
   /// Nara v1 (on-device ONNX): generates a narration WAV from the SRT script.
   /// Never uses Gemini; Gemini TTS lives in [generateTtsAudioGemini].
@@ -950,14 +949,13 @@ class AppController extends ChangeNotifier {
     final cues = parseSubtitleText(ttsSrt);
     if (cues.isEmpty) return 'no-cues';
     final text = cues.map((c) => c.text.trim()).join(' ').trim();
-    if (!NaraOnnx.canSpeakLocally(text)) return 'lang';
-    PiperPaths? piper;
+    NaraVoicePaths? voice;
     try {
-      piper = await naraModels.piperPaths(data.naraVoiceId);
+      voice = await naraModels.voicePaths(data.naraVoiceId);
     } catch (_) {
-      piper = null;
+      voice = null;
     }
-    if (piper == null) return 'need-model';
+    if (voice == null) return 'need-model';
     final jobId = _startJob('tts', t('job.ttsAudio'));
     await tts.stop();
     ttsReading = false;
@@ -971,8 +969,7 @@ class AppController extends ChangeNotifier {
     try {
       final wavPath = await NaraOnnx.synthesizeToWav(
         text: text,
-        paths: piper,
-        speed: 0.92,
+        paths: voice,
         onProgress: (p) => _updateJob(jobId, progress: 0.15 + p * 0.8),
       );
       if (wavPath == null || wavPath.isEmpty) {

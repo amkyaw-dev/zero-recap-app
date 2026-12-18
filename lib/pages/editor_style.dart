@@ -75,7 +75,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
                       ))
                   .toList(),
               onChanged: (v) {
-                if (v != null) ctrl.updateStyle((st) => st.copyWith(titleFont: v));
+                if (v != null)
+                  ctrl.updateStyle((st) => st.copyWith(titleFont: v));
               },
             ),
           ),
@@ -102,7 +103,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
             children: [
               Expanded(
                 child: Text(t('editor.shadow'),
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.textDim)),
+                    style: const TextStyle(
+                        fontSize: 12.5, color: AppColors.textDim)),
               ),
               Switch(
                 value: s.titleShadow,
@@ -119,7 +121,9 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
             label: t('editor.font'),
             child: DropdownButtonFormField<String>(
               isExpanded: true,
-              value: kFonts.contains(s.subtitleFont) ? s.subtitleFont : kFonts.first,
+              value: kFonts.contains(s.subtitleFont)
+                  ? s.subtitleFont
+                  : kFonts.first,
               dropdownColor: AppColors.panelHi,
               items: kFonts
                   .map((f) => DropdownMenuItem(
@@ -132,7 +136,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
                       ))
                   .toList(),
               onChanged: (v) {
-                if (v != null) ctrl.updateStyle((st) => st.copyWith(subtitleFont: v));
+                if (v != null)
+                  ctrl.updateStyle((st) => st.copyWith(subtitleFont: v));
               },
             ),
           ),
@@ -184,8 +189,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
               min: 0,
               max: 1,
               divisions: 20,
-              onChanged: (v) => ctrl.updateStyle(
-                  (st) => st.copyWith(backgroundOpacity: (v * 100).round() / 100)),
+              onChanged: (v) => ctrl.updateStyle((st) =>
+                  st.copyWith(backgroundOpacity: (v * 100).round() / 100)),
             ),
           ),
           Labeled(
@@ -210,7 +215,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
             children: [
               Expanded(
                 child: Text(t('editor.shadow'),
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.textDim)),
+                    style: const TextStyle(
+                        fontSize: 12.5, color: AppColors.textDim)),
               ),
               Switch(
                 value: s.subtitleShadow,
@@ -245,8 +251,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
           const SizedBox(height: 8),
           Labeled(
             label: t('editor.border'),
-            trailing:
-                MonoLabel(im.borderWidth.toStringAsFixed(1), color: AppColors.textDim),
+            trailing: MonoLabel(im.borderWidth.toStringAsFixed(1),
+                color: AppColors.textDim),
             child: Slider(
               value: im.borderWidth.clamp(0.0, 8.0),
               min: 0,
@@ -258,13 +264,17 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
           ),
           Labeled(
             label: t('editor.color'),
-            child: _swatchesWidget(kBorderSwatches, im.borderColor,
-                (c) => ctrl.updateImageStyle((st) => st.copyWith(borderColor: c))),
+            child: _swatchesWidget(
+                kBorderSwatches,
+                im.borderColor,
+                (c) =>
+                    ctrl.updateImageStyle((st) => st.copyWith(borderColor: c))),
           ),
           const SizedBox(height: 8),
           Labeled(
             label: t('editor.shadow'),
-            trailing: MonoLabel(im.shadow.toStringAsFixed(2), color: AppColors.textDim),
+            trailing: MonoLabel(im.shadow.toStringAsFixed(2),
+                color: AppColors.textDim),
             child: Slider(
               value: im.shadow.clamp(0.0, 1.0),
               min: 0,
@@ -276,7 +286,8 @@ Widget _stylePanel(_EditorPageState st, AppController ctrl) {
           ),
           Labeled(
             label: t('editor.opacity'),
-            trailing: MonoLabel(im.opacity.toStringAsFixed(2), color: AppColors.textDim),
+            trailing: MonoLabel(im.opacity.toStringAsFixed(2),
+                color: AppColors.textDim),
             child: Slider(
               value: im.opacity.clamp(0.1, 1.0),
               min: 0.1,

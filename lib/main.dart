@@ -47,7 +47,13 @@ class RootShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = AppScope.of(context);
     final t = ctrl.t;
-    const pages = [StartPage(), EditorPage(), HtmlPage(), TtsPage(), SettingsPage()];
+    const pages = [
+      StartPage(),
+      EditorPage(),
+      HtmlPage(),
+      TtsPage(),
+      SettingsPage()
+    ];
     final navItems = [
       (const Key('nav-start'), Icons.home_outlined, Icons.home, t('nav.start')),
       (
@@ -114,7 +120,8 @@ class RootShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: () => ctrl.setLang(ctrl.lang == 'en' ? 'my' : 'en'),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: AppColors.line),
@@ -123,7 +130,8 @@ class RootShell extends StatelessWidget {
                   child: Text(
                     ctrl.lang == 'en' ? 'EN' : 'မြ',
                     style: TextStyle(
-                      fontFamily: ctrl.lang == 'en' ? 'PlexMono' : 'NotoSansMyanmar',
+                      fontFamily:
+                          ctrl.lang == 'en' ? 'PlexMono' : 'NotoSansMyanmar',
                       fontFamilyFallback: const ['NotoSansMyanmar', 'PlexMono'],
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,

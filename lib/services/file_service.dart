@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 class PickedMedia {
   final String path;
@@ -41,6 +42,23 @@ class FileService {
 
   static Future<PickedMedia?> pickHtml() =>
       _pick(type: FileType.custom, allowed: ['html', 'htm', 'txt']);
+
+  /// Copies a picked file into the app's own storage so the live box and
+  /// renderer keep working after the picker cache is cleared.
+  static Future<String> persist(PickedMedia picked) async {
+    try {
+      final base = await getApplicationDocumentsDirectory();
+      final dir = Directory('${base.path}/ZeroRecap/media');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      final safe = picked.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final dest =
+          File('${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$safe');
+      await File(picked.path).copy(dest.path);
+      return dest.path;
+    } catch (_) {
+      return picked.path;
+    }
+  }
 
   static Future<String?> readText(String path) async {
     try {

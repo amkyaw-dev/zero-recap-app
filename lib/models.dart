@@ -60,6 +60,16 @@ const List<String> kSpeakers = [
   'Zephyr',
 ];
 
+/// Burmese-friendly display names for the Gemini TTS voices.
+const Map<String, String> kSpeakerLabels = {
+  'Kore': 'Ryn',
+  'Aoede': 'Thazin',
+  'Puck': 'Ko Banya',
+  'Charon': 'Htet Myat',
+};
+
+String speakerLabel(String apiName) => kSpeakerLabels[apiName] ?? apiName;
+
 const List<String> kGeminiModels = [
   'gemini-2.5-flash',
   'gemini-2.5-pro',
@@ -711,7 +721,7 @@ class AppData {
     List<TtsEntry>? ttsHistory,
     this.ttsDraftSrt = '',
     this.ttsSpeaker = 'Kore',
-    this.naraVoiceId = 'nara_v1_piper_amy',
+    this.naraVoiceId = 'nara_v1_shoon',
   })  : project = project ?? Project.empty(),
         ttsHistory = ttsHistory ?? [];
 
@@ -743,7 +753,7 @@ class AppData {
           .toList(),
       ttsDraftSrt: _s(j['ttsDraftSrt'], ''),
       ttsSpeaker: _s(j['ttsSpeaker'], 'Kore'),
-      naraVoiceId: _s(j['naraVoiceId'], 'nara_v1_piper_amy'),
+      naraVoiceId: _s(j['naraVoiceId'], 'nara_v1_shoon'),
     );
   }
 }

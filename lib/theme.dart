@@ -29,13 +29,12 @@ ThemeData buildAppTheme() {
     outline: AppColors.line,
   );
 
-  final baseText = Typography.material2021(platform: TargetPlatform.android)
-      .white
-      .apply(
-        fontFamily: 'InstrumentSans',
-        bodyColor: AppColors.text,
-        displayColor: AppColors.text,
-      );
+  final baseText =
+      Typography.material2021(platform: TargetPlatform.android).white.apply(
+            fontFamily: 'InstrumentSans',
+            bodyColor: AppColors.text,
+            displayColor: AppColors.text,
+          );
 
   return ThemeData(
     useMaterial3: true,
@@ -47,18 +46,30 @@ ThemeData buildAppTheme() {
     fontFamilyFallback: const ['NotoSansMyanmar'],
     textTheme: baseText.copyWith(
       displayLarge: baseText.displayLarge?.copyWith(
-          fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
       displayMedium: baseText.displayMedium?.copyWith(
-          fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
       displaySmall: baseText.displaySmall?.copyWith(
-          fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
       headlineMedium: baseText.headlineMedium?.copyWith(
-          fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
       headlineSmall: baseText.headlineSmall?.copyWith(
-          fontFamily: 'Fraunces', fontWeight: FontWeight.w500, color: AppColors.text),
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
       titleLarge: baseText.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-      bodyMedium: baseText.bodyMedium?.copyWith(color: AppColors.textDim, height: 1.5),
-      bodySmall: baseText.bodySmall?.copyWith(color: AppColors.textFaint, height: 1.45),
+      bodyMedium:
+          baseText.bodyMedium?.copyWith(color: AppColors.textDim, height: 1.5),
+      bodySmall: baseText.bodySmall
+          ?.copyWith(color: AppColors.textFaint, height: 1.45),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.bg,
@@ -94,7 +105,8 @@ ThemeData buildAppTheme() {
         ),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.lineSoft, thickness: 1),
+    dividerTheme:
+        const DividerThemeData(color: AppColors.lineSoft, thickness: 1),
     cardTheme: CardThemeData(
       color: AppColors.panel,
       elevation: 0,
@@ -127,10 +139,14 @@ ThemeData buildAppTheme() {
       trackHeight: 3,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? AppColors.accentInk : AppColors.textFaint),
-      trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? AppColors.accent : AppColors.line),
+      thumbColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected)
+              ? AppColors.accentInk
+              : AppColors.textFaint),
+      trackColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected)
+              ? AppColors.accent
+              : AppColors.line),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.panelHi,
@@ -147,7 +163,8 @@ ThemeData buildAppTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFF1C2027),
-      contentTextStyle: const TextStyle(color: AppColors.text, fontFamily: 'InstrumentSans'),
+      contentTextStyle:
+          const TextStyle(color: AppColors.text, fontFamily: 'InstrumentSans'),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

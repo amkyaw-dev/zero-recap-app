@@ -461,7 +461,7 @@ class _TtsPageState extends State<TtsPage> {
                         items: kSpeakers
                             .map((s) => DropdownMenuItem(
                                   value: s,
-                                  child: Text(s,
+                                  child: Text(speakerLabel(s),
                                       style: const TextStyle(
                                           fontFamily: 'PlexMono',
                                           fontSize: 13)),
@@ -669,7 +669,7 @@ class _TtsPageState extends State<TtsPage> {
                                       ),
                                       const SizedBox(height: 4),
                                       MonoLabel(
-                                        '${entry.speaker} · ${entry.cues} ${t('tts.cues')} · ${formatSec(entry.duration)} · ${DateTime.fromMillisecondsSinceEpoch(entry.at).toLocal().toString().substring(0, 16)}',
+                                        '${speakerLabel(entry.speaker)} · ${entry.cues} ${t('tts.cues')} · ${formatSec(entry.duration)} · ${DateTime.fromMillisecondsSinceEpoch(entry.at).toLocal().toString().substring(0, 16)}',
                                         size: 10,
                                       ),
                                     ],
